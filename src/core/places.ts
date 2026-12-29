@@ -76,7 +76,7 @@ const rules: Rule[] = [
     /\/MobileAsset\/AssetsV2\/com_apple_MobileAsset_[^/]*(UAF_FM|Generative|Intelligence|FoundationModel)/i,
     'intelligence',
     'Apple Intelligence models',
-    'system-data',
+    'ios',
     'pour',
     'apple-intelligence',
     ios,
@@ -164,7 +164,7 @@ const rules: Rule[] = [
     you,
   ],
   [/\/Media\/PhotoData\//, 'photo-data', 'Photo library data', 'media', 'keep', null, you],
-  [/\/Library\/Mail\//, 'mail', 'Mail and attachments', 'apps', 'pour', 'mail-reinstall', mail],
+  [/\/Library\/Mail\//, 'mail', 'Mail and attachments', 'apps', 'keep', 'mail-reinstall', mail],
   [
     /\/(Podcasts|com\.apple\.podcasts)\/(Downloads|Media|Episodes)\//i,
     'podcasts',
@@ -213,7 +213,7 @@ const rules: Rule[] = [
   ],
 ];
 
-const system: Place = {
+export const system: Place = {
   id: 'ios',
   title: 'iOS itself',
   bar: 'ios',
@@ -249,7 +249,10 @@ export function folderPlace(path: string): Place {
       : parent || relative;
   return {
     id: `folder:${folder}`,
-    title: parent && parent !== '/' ? folder.split('/').pop() || folder : relative.slice(1),
+    title:
+      parent && parent !== '/'
+        ? (folder.split('/').pop() || folder).replace(/^com_apple_MobileAsset_/, 'iOS download ')
+        : relative.slice(1),
     bar: 'system-data',
     fate: 'keep',
     remedy: null,

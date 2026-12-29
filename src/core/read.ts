@@ -3,6 +3,7 @@ import { deposits } from './deposits.ts';
 import { readListing } from './listing.ts';
 import { appSizes, metadata, plist } from './metadata.ts';
 import type { AppSize, Phone } from './phone.ts';
+import { system } from './places.ts';
 
 export interface Progress {
   readonly listing: string;
@@ -40,17 +41,30 @@ export async function readSnapshot(
   const { mounts, ...device } = info ?? listingMetadata([...listings.values()]);
   for (const name of mounts.keys())
     if (!listings.has(name)) throw new Error(`The snapshot is missing ${name}.`);
-  const volumes = Array.from(listings.values(), ({ name, rows, bytes }) => ({
+  const volumes = Array.from(listings.values(), ({ name, rows, bytes, used }) => ({
     name,
     rows,
     bytes,
+    used: Number.isSafeInteger(used) && used >= 0 ? used : null,
     mount: mounts.get(name) ?? null,
   }));
-  const listed = volumes.reduce((total, volume) => total + volume.bytes, 0);
-  const difference = device.capacity - device.free - listed;
+  // iOS lists its own firmware through several mounts that share blocks, up to three times
+  // over. Nobody can delete those files, so trust what the volume says it occupies.
+  const repeated = volumes
+    .filter(({ mount }) => mount !== null && mount !== '/' && !mount.startsWith('/private/var'))
+    .reduce((total, { bytes, used }) => total + Math.max(0, bytes - (used ?? bytes)), 0);
+  const { deposits: listed, unnamedContainers } = account.finish();
+  const settled = listed
+    .map((deposit) =>
+      deposit.id === system.id ? { ...deposit, bytes: Math.max(0, deposit.bytes - repeated) } : deposit,
+    )
+    .sort((a, b) => b.bytes - a.bytes);
+  const difference =
+    device.capacity - device.free - settled.reduce((total, deposit) => total + deposit.bytes, 0);
   return {
     ...device,
-    ...account.finish(),
+    deposits: settled,
+    unnamedContainers,
     fileCount,
     volumes,
     appSizes: sizes,

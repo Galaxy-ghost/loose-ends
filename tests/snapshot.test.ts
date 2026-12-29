@@ -179,6 +179,38 @@ test('The demo reports the repeated firmware and compares with 23 December throu
   );
 });
 
+test('Firmware listed through a second mount counts once, as the volume reports it', async () => {
+  const volume = (used: number, rows: string[]) =>
+    encode(listing(rows).replace('Used: 100', `Used: ${used}`));
+  const phone = await read(
+    tar({
+      'root.fslisting': volume(2000000000, [row(2000000000, 0, '/System/Library/a')]),
+      'preboot.fslisting': volume(400000000, [
+        row(400000000, 0, '/private/preboot/A/cache'),
+        row(400000000, 0, '/private/preboot/B/cache'),
+      ]),
+      'data.fslisting': volume(600000000, [row(700000000, 0, '/private/var/mobile/Media/DCIM/a')]),
+      'metadata.plist': new Uint8Array(
+        buildBinaryPlist({
+          TimestampBegin: '2026-12-27T00:00:00Z',
+          Volumes: {
+            '/': {
+              CapacityBytes: 8000000000,
+              FreeBytes: 5000000000,
+              FSListingFilename: 'root.fslisting',
+            },
+            '/private/preboot': { FSListingFilename: 'preboot.fslisting' },
+            '/private/var': { FSListingFilename: 'data.fslisting' },
+          },
+        }),
+      ),
+    }),
+  );
+  assert.equal(phone.deposits.find((d) => d.id === 'ios')?.bytes, 2400000000);
+  assert.equal(phone.deposits.find((d) => d.id === 'photos')?.bytes, 700000000);
+  assert.equal(phone.listedExcess, 100000000);
+});
+
 test('Wrong files and truncated listings never produce a partial account', async () => {
   await assert.rejects(read(new Blob(['not a snapshot'])), /FilesystemMeta/);
   await assert.rejects(read(new Blob([listing([]).slice(0, -5)])), /Incomplete/);

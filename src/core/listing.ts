@@ -23,6 +23,7 @@ export async function readListing(
   progress: (rows: number) => void,
 ) {
   let capacity = NaN,
+    used = NaN,
     free = NaN;
   let columns: string[] = [];
   let rows = 0,
@@ -36,6 +37,7 @@ export async function readListing(
   await readLines(chunks, (line) => {
     if (!started) {
       if (line.startsWith('Total:')) capacity = Number(line.slice(6).trim());
+      else if (line.startsWith('Used:')) used = Number(line.slice(5).trim());
       else if (line.startsWith('Free:')) free = Number(line.slice(5).trim());
       else if (line === '<BEGIN>') {
         path = columns.indexOf('Path');
@@ -78,5 +80,5 @@ export async function readListing(
   });
   if (!ended) throw new Error(`Incomplete filesystem listing in ${name}.`);
   progress(rows);
-  return { name, rows, bytes, capacity, free };
+  return { name, rows, bytes, capacity, used, free };
 }

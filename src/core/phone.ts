@@ -80,7 +80,7 @@ export interface Phone {
   readonly deposits: readonly Deposit[];
   /** Reported used space beyond what the listings account for. */
   readonly unexplained: number;
-  /** Listed bytes above reported use. Clones and repeated mounts can contribute. */
+  /** Listed bytes above reported use, from files that share blocks. */
   readonly listedExcess: number;
   /** Listing entries, including directory rows. */
   readonly fileCount: number;
@@ -99,7 +99,10 @@ export interface Volume {
   readonly name: string;
   readonly mount: string | null;
   readonly rows: number;
+  /** Sum of the listed sizes. */
   readonly bytes: number;
+  /** What the volume says it occupies. Lower than `bytes` when files share blocks. */
+  readonly used: number | null;
 }
 
 export interface PurgeEstimate {

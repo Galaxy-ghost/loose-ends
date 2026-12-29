@@ -91,7 +91,7 @@ export function sampleSnapshot(which: Sample): Blob {
   files('/private/var/mobile/Media/AppleMusic/Streaming', older ? 5600 : 8800, 90, 9120, false, true);
   files(`${library}PosterBoard/Wallpapers`, older ? 4100 : 6100, 120, 2960, false, true);
   files(`${library}Spotlight/CoreSpotlight`, 5800, 77, 1410, false, true);
-  files(`${assets}UAF_FM_GenerativeModels`, 6600, 60, 820, false, true);
+  files(`${assets}UAF_FM_GenerativeModels`, 6600, 60, 820, false, false);
   if (older) files(`${assets}SoftwareUpdate`, 4700, 5, 12, false, true);
 
   function application(
@@ -155,7 +155,7 @@ export function sampleSnapshot(which: Sample): Blob {
       buildPlist({
         'App Sizer': {
           'Apps Data': [
-            { Bundles: ['com.apple.fakeapp.System'], fixedSize: 18_400_000_000, dataSize: 0 },
+            { Bundles: ['com.apple.fakeapp.System'], fixedSize: 25_000_000_000, dataSize: 0 },
             { Bundles: ['com.apple.fakeapp.SystemData'], fixedSize: 0, dataSize: systemData },
           ],
         },
