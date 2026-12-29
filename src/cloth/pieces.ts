@@ -81,7 +81,8 @@ export function pieces(phone: Phone) {
   const keep: Deposit[] = [];
   const buckets = new Map<string, Set<Deposit>>();
   for (const d of phone.deposits) {
-    if (d === lead || d.id === 'ios') {
+    // Keep the Music cache out of groups whose last resort is erasing the phone.
+    if (d === lead || d.id === 'ios' || (d.fate === 'stuck' && !d.remedy)) {
       keep.push(d);
       continue;
     }

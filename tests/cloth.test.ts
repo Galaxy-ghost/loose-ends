@@ -102,3 +102,20 @@ test('Dates follow actual writes and skip the gap between them', async () => {
   assert.equal(c.calendar[0].stitches, Math.round(c.stitches.length * 0.75));
   assert.equal(new Set(c.stitches.map((s) => s.timeCell)).size, c.stitches.length);
 });
+
+test('Tiny streaming fragments never inherit the update and erase steps of another knot', async () => {
+  const phone = await snapshot(
+    [
+      '1200000\t1798320000\t/private/var/mobile/Media/AppleMusic/Streaming/file',
+      '2300000\t1798320000\t/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.lsd.iconscache/file',
+    ],
+    12e9,
+  );
+  const knots = weave(phone).parts.filter((p) => p.fate === 'stuck');
+  assert.equal(knots.length, 2);
+  const music = knots.find((p) => p.id === 'music-fragments');
+  assert.deepEqual(
+    music?.members.map((d) => d.remedy),
+    [null],
+  );
+});
