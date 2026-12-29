@@ -1,6 +1,7 @@
 import { MAX_PARTS } from '../cloth/pieces.ts';
 import type { Cloth } from '../cloth/weave.ts';
 import { sheet } from '../cloth/wool.ts';
+import type { Reading } from './reading.ts';
 
 export type Grab = {
   id: number;
@@ -30,7 +31,7 @@ export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLEle
     pour: [0.215, 1.15, 0.06, 0],
     melt: [0.135, 2, 0.22, 0.5],
     stuck: [0.235, 0.7, 0.62, 0],
-    free: [0, 0, 0, 0],
+    free: [0.212, 0.7, 0, 0],
   };
   const kind = new Float32Array(MAX_PARTS * 4),
     part = new Float32Array(MAX_PARTS * 4);
@@ -49,6 +50,8 @@ export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLEle
     origin: [0, 0],
     turn: [0, 0],
     turnTo: [0, 0],
+    shift: 0,
+    shiftTo: 0,
     zoom: 1,
     zoomTo: 1,
     focus: [0, 0],
@@ -63,6 +66,13 @@ export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLEle
   return {
     canvas,
     label,
+    labelHeight: 0,
+
+    reading: null as Reading | null,
+    guide: false,
+    showRoom: true,
+    since: false,
+    replay: 0,
     calm,
     cloth,
     parts,
@@ -86,7 +96,7 @@ export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLEle
     dirty: 3,
     time: 0,
     quality: 1,
-    growth: new Float32Array(MAX_PARTS).fill(-1),
+    growth: new Float32Array(MAX_PARTS),
   };
 }
 export function recovered(scene: Scene) {

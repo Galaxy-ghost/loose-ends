@@ -3,7 +3,7 @@ import { mul } from '../cloth/render.ts';
 import type { Scene } from './scene.ts';
 export type Camera = ReturnType<typeof makeCamera>;
 export function makeCamera(scene: Scene) {
-  const { canvas, label, parts, cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
+  const { canvas, cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
   function place(gx: number, gy: number): [number, number] {
     let x = (gx - COLS / 2) * view.cell[0];
     const y = (ROWS / 2 - gy) * view.cell[1];
@@ -59,7 +59,7 @@ export function makeCamera(scene: Scene) {
   });
   function whatIsAt(cell: number) {
     const c = scene.byDate ? timeSeat[cell] : cell;
-    if (c < 0) return { k: FREE };
+    if (c < 0 || cloth.owner[c] === FREE) return { k: FREE };
     return { k: cloth.owner[c], cell: c, month: cloth.month[c] };
   }
 
@@ -78,14 +78,9 @@ export function makeCamera(scene: Scene) {
       view.origin = [0, 0];
       view.turnTo = [0.05, -0.2];
     } else {
-      // The label is sewn over the hem, so everything above the hem stays in sight.
-      const cover = label.offsetHeight - 2,
-        visibleRows =
-          label.dataset.panel === 'reading' || cloth.lists[FREE].length > CELLS * 0.35
-            ? ROWS
-            : Math.max(108, ROWS - (parts.find((p) => p.id === 'ios')?.stitches ?? 0) / COLS),
-        w = view.w / COLS,
-        h = Math.min(w * 1.15, (view.h - cover - 10) / visibleRows);
+      const w = view.w / COLS;
+      // The needle and the first line occupy 104 px. The rest of the label overlaps the wool.
+      const h = Math.max(w * 0.56, (view.h - 104) / 109.5);
       view.cell = [w, h];
       view.round = 0;
       view.origin = [0, view.h / 2 - (ROWS * h) / 2];
@@ -97,6 +92,7 @@ export function makeCamera(scene: Scene) {
 
   // On a phone the camera leans in on what you picked and keeps it above the label.
   function aim() {
+    view.shiftTo = view.framed && scene.guide ? view.w * 0.31 : 0;
     if (view.framed) {
       view.zoomTo = 1;
       view.focusTo = [0, 0];
@@ -104,7 +100,7 @@ export function makeCamera(scene: Scene) {
     }
     const hh = (ROWS * view.cell[1]) / 2,
       hw = view.w / 2,
-      box = label.offsetHeight + 12,
+      box = scene.labelHeight + 12,
       open = view.h - box;
     let x = 0,
       y = 0,
@@ -114,18 +110,21 @@ export function makeCamera(scene: Scene) {
       view.zoomTo = zoom;
       view.focusTo = [-hw + (hw - 8) / zoom, hh - (view.h / 2 - view.origin[1] - 4) / zoom];
       return;
-    } else if (
-      scene.chosen !== null &&
-      scene.chosen !== FREE &&
-      lists[scene.chosen].length &&
-      !state[scene.chosen].out
-    ) {
+    } else if (scene.reading) {
+      zoom = Math.min(1, Math.max(0.1, (open - 26) / (hh * 2)));
+      view.zoomTo = zoom;
+      view.focusTo = [0, hh - (view.h / 2 - view.origin[1] - 20) / zoom];
+      return;
+    } else if (scene.chosen !== null && scene.chosen !== FREE && lists[scene.chosen].length) {
       const c = middle(scene.chosen);
       [x, y] = place(c[0], c[1]);
-      zoom = 1.16;
+      zoom = state[scene.chosen].out ? 1 : 1.16;
     } else {
       view.zoomTo = 1;
-      view.focusTo = [0, 0];
+      const empty = Math.floor(cloth.owner.findIndex((k) => k !== FREE) / COLS);
+      // Leave the same fraction of sky in view, with the hem just above the tape on empty phones.
+      const hidden = Math.max(0, hh * 2 - open + 44);
+      view.focusTo = [0, (-hidden * Math.max(0, empty)) / ROWS];
       return;
     }
     const wantY = view.h / 2 - open / 2 - view.origin[1]; // where the middle of the open part is, in cloth space
@@ -160,6 +159,7 @@ export function makeCamera(scene: Scene) {
         (view.turnTo[k] + (view.framed ? [-lean[1] * 0.16, lean[0] * 0.26][k] : 0) - view.turn[k]) * e;
       view.focus[k] += (view.focusTo[k] - view.focus[k]) * e;
     }
+    view.shift += (view.shiftTo - view.shift) * e;
     view.zoom += (view.zoomTo - view.zoom) * e;
     const D = 1700,
       n = D - 700,
@@ -202,7 +202,7 @@ export function makeCamera(scene: Scene) {
       0,
       1,
       0,
-      view.origin[0],
+      view.origin[0] + view.shift,
       view.origin[1],
       -D,
       1,

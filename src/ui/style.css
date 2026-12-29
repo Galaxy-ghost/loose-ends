@@ -1,11 +1,6 @@
 @font-face {
-  font-family: Jacquard;
-  src: url(fonts/Jacquard24-Regular.ttf);
-  font-display: block;
-}
-@font-face {
   font-family: Instrument;
-  src: url(fonts/InstrumentSans-VF.ttf);
+  src: url(fonts/InstrumentSans-Latin.woff2);
   font-weight: 400 700;
   font-stretch: 75% 100%;
   font-display: block;
@@ -16,10 +11,13 @@
   --satin: #f3f5fb;
   --thread: #f03a1f;
   --day: #ffe94d;
+  --paper: #fff7ae;
+  --soft: #47537f;
 }
 * {
   box-sizing: border-box;
   margin: 0;
+  padding: 0;
 }
 html,
 body {
@@ -32,54 +30,109 @@ body {
 body {
   font:
     500 16px / 1.35 Instrument,
+    system-ui,
     sans-serif;
   font-stretch: 88%;
-  -webkit-user-select: none;
-  user-select: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
-#cloth {
+canvas#cloth {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   touch-action: none;
   cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
 }
-#cloth.holding {
+canvas#cloth.holding {
   cursor: grabbing;
 }
 button {
   font: inherit;
+  font-stretch: inherit;
   color: inherit;
   background: none;
   border: 0;
-  padding: 0;
   cursor: pointer;
+  text-align: inherit;
+  touch-action: manipulation;
 }
-nav button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border-bottom: 1px dashed var(--ink);
-  padding: 8px 0;
-  font-weight: 600;
+a {
+  color: inherit;
+  text-underline-offset: 4px;
 }
-nav small {
-  font-weight: 500;
+ul,
+ol {
+  list-style: none;
+}
+b {
+  font-weight: 700;
+}
+[hidden] {
+  display: none;
 }
 :focus-visible {
   outline: 3px solid var(--thread);
   outline-offset: 2px;
 }
+:focus:not(:focus-visible) {
+  outline: none;
+}
+svg {
+  display: block;
+  overflow: visible;
+}
 
-/* A woven care label, sewn on over the hem. It is the only panel there is. */
+#label {
+  overflow-wrap: anywhere;
+}
+.acts {
+  flex-wrap: wrap;
+}
+button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.list-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+:where(#top .free, #top .free svg, #brand, #brand svg) {
+  max-width: 100%;
+}
+:where(#label[data-size="reading"]) .big {
+  max-width: 72%;
+}
+.big svg {
+  max-width: 100%;
+}
+#label h2,
+.name,
+.size,
+.members li {
+  min-width: 0;
+}
+.tag {
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body :focus-visible {
+  outline-offset: -3px;
+}
+
+/* The sewn label */
 #label {
   position: fixed;
   left: 14px;
   right: 14px;
   bottom: max(12px, env(safe-area-inset-bottom));
-  padding: 8px 16px 12px;
+  max-height: 62dvh;
+  display: flex;
+  flex-direction: column;
   background:
     linear-gradient(90deg, rgb(22 36 92 / 0.16), transparent 5px calc(100% - 5px), rgb(22 36 92 / 0.16)),
     repeating-linear-gradient(0deg, rgb(22 36 92 / 0.045) 0 1px, transparent 1px 3px), var(--satin);
@@ -88,21 +141,152 @@ nav small {
     0 2px 3px rgb(8 10 40 / 0.5),
     0 10px 22px rgb(8 10 40 / 0.4);
 }
+#label[data-size="steps"] {
+  max-height: min(60dvh, 100dvh - 270px);
+}
+#label[data-size="tall"] {
+  max-height: calc(100dvh - 128px);
+  height: calc(100dvh - 128px);
+}
+#label[data-size="reading"] {
+  min-height: 176px;
+}
 #label::before,
 #label::after {
   content: "";
   position: absolute;
-  top: 10px;
+  top: 12px;
   bottom: 10px;
-  width: 9px;
+  width: 2.5px;
+  z-index: 1;
+  pointer-events: none;
   background: repeating-linear-gradient(0deg, var(--thread) 0 6px, transparent 6px 10px);
-  clip-path: polygon(0 0, 28% 0, 28% 100%, 0 100%);
 }
 #label::before {
   left: 5px;
 }
 #label::after {
-  right: 0;
+  right: 5px;
+}
+
+/* Whose phone this is: a tape caught in the top seam, behind the needle. */
+.tag {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% + 3px);
+  height: 31px;
+  padding: 0 12px;
+  background: var(--day);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 31px;
+  font-stretch: 82%;
+  box-shadow:
+    0 -1px 0 rgb(255 255 255 / 0.6) inset,
+    0 1px 3px rgb(8 10 40 / 0.55);
+  z-index: -1;
+}
+#label {
+  z-index: 1;
+}
+
+/* The needle, and the four places */
+.needle {
+  flex: none;
+  position: relative;
+  padding: 0 12px;
+}
+.rod {
+  position: absolute;
+  left: -10px;
+  right: -9px;
+  top: -4px;
+  height: 8px;
+  background: linear-gradient(#5a6cb8 0 2px, #2a3b86 2px 5px, #101a4a 5px);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%);
+}
+.needle::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -8px;
+  width: 10px;
+  height: 16px;
+  background: var(--thread);
+  border-radius: 4px 2px 2px 4px;
+  z-index: 1;
+}
+/* While a file is read: one loop for each stitch that is on */
+.loops {
+  display: none;
+  position: absolute;
+  left: 4px;
+  right: auto;
+  top: -7px;
+  height: 19px;
+  max-width: calc(100% - 26px);
+  background:
+    radial-gradient(ellipse 3px 8.5px at 50% 50%, transparent 58%, #f1e8d6 62% 98%, transparent) 0 0 /
+    7px 100% repeat-x;
+  filter: drop-shadow(0 1px 0 rgb(22 36 92 / 0.55));
+}
+.casting .loops {
+  display: block;
+}
+.ring {
+  position: absolute;
+  left: 0;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border: 4px solid var(--thread);
+  border-radius: 50%;
+  transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.places {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  padding-top: 4px;
+}
+.places button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 16px;
+  font-stretch: 84%;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.places button[aria-pressed="true"] {
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, var(--thread) 60%, transparent 0) 4px calc(100% - 9px) / 7px 2px repeat-x;
+  background-clip: content-box;
+}
+.casting .places,
+.casting .ring {
+  visibility: hidden;
+}
+.casting .places {
+  height: 16px;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 17px 4px;
+  scrollbar-width: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 #label h2 {
   display: flex;
@@ -111,79 +295,180 @@ nav small {
   font-size: 21px;
   font-weight: 600;
   font-stretch: 84%;
-  line-height: 1.08;
+  line-height: 1.1;
   margin: 4px 0 7px;
   text-wrap: balance;
 }
-svg {
-  display: block;
-  fill: var(--thread);
-  overflow: visible;
+.big {
+  flex: none;
 }
-#big svg {
+.big:empty {
+  display: none;
+}
+.big svg {
   height: 42px;
+  fill: var(--thread);
 }
-#label p {
-  font-size: 15.5px;
+.facts {
   line-height: 1.32;
   text-wrap: pretty;
 }
-#fate {
-  margin-top: 3px;
+:where(#label[data-size="peek"]) .facts,
+:where(#label[data-size="peek"]) .more,
+.facts:empty {
+  display: none;
 }
-.views {
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 3vw, 18px);
-  flex-wrap: wrap;
-  font-size: 15px;
+.fold {
+  flex: none;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
   font-weight: 600;
-  margin: 0 0 2px;
+  font-stretch: 82%;
 }
-.views button {
-  min-height: 36px;
-  opacity: 0.85;
-  border-bottom: 2px solid transparent;
-}
-.views button[aria-pressed="true"] {
-  opacity: 1;
-  background:
-    linear-gradient(90deg, var(--thread) 60%, transparent 0) 0 calc(100% - 5px) / 7px 2px repeat-x;
-}
-.mini {
-  margin-left: auto;
-  font-weight: 500;
-}
-
 .acts {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 9px;
+  gap: 14px;
   align-items: center;
+  padding: 8px 17px 13px;
+}
+.acts:empty {
+  display: block;
+  padding: 0 0 12px;
 }
 .acts button {
   min-height: 44px;
   font-weight: 600;
+  white-space: nowrap;
 }
-.acts:empty {
-  display: none;
+.do {
+  background: var(--ink);
+  color: #fff;
+  padding: 0 17px;
+}
+.do:active {
+  transform: translateY(1px);
+}
+.ask {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Cut along the line: the way in to your own phone */
+.cut {
+  padding: 0 14px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 7px, transparent 7px 12px) top / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 7px, transparent 7px 12px) bottom / 100% 2px no-repeat,
+    repeating-linear-gradient(0deg, var(--ink) 0 7px, transparent 7px 12px) left / 2px 100% no-repeat,
+    repeating-linear-gradient(0deg, var(--ink) 0 7px, transparent 7px 12px) right / 2px 100% no-repeat;
+}
+.spoken,
+#all {
+  position: fixed;
+  left: -999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#all:focus-within {
+  left: 12px;
+  top: 12px;
+  width: 300px;
+  height: auto;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--satin);
+  padding: 12px;
+  z-index: 5;
+}
+#all button {
+  display: block;
+  padding: 10px 0;
+}
+
+/* The name and the sound hang from the top seam */
+#top h1 {
+  font-size: inherit;
+}
+#brand,
+#sound {
+  position: fixed;
+  top: 0;
+  z-index: 1;
+  padding-top: env(safe-area-inset-top);
+}
+#brand {
+  left: 14px;
+  background: var(--ink);
+  height: calc(46px + env(safe-area-inset-top));
+  padding-inline: 13px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2px 4px rgb(8 10 40 / 0.5);
+}
+.wordmark {
+  pointer-events: none;
+  height: 39px;
+  width: auto;
+  fill: var(--satin);
+  transform: translateY(6px);
+}
+.wordmark .yarn {
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+#sound {
+  right: 14px;
+  height: calc(44px + env(safe-area-inset-top));
+  padding-inline: 11px;
+  background: var(--satin);
+  font-weight: 600;
+  font-stretch: 82%;
+  box-shadow: 0 2px 4px rgb(8 10 40 / 0.5);
+}
+#sound[aria-pressed="true"] {
+  background:
+    var(--satin) linear-gradient(90deg, var(--thread) 60%, transparent 0) 10px calc(100% - 7px) / 7px 2px
+    repeat-x;
+  background-clip: content-box, border-box;
 }
 #top .free,
 #top .of {
   display: none;
 }
 
-/* Size tapes sewn into the selvedge, one per month. */
+/* Free space, written in the light */
+#room {
+  position: fixed;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  font-stretch: 78%;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  color: var(--ink);
+}
+#room.on {
+  opacity: 1;
+}
+
+/* Size tapes sewn into the selvedge, one for each month */
 #tapes i {
   position: fixed;
   left: 0;
   top: 0;
   font:
-    600 13px / 18px Instrument,
+    600 16px / 22px Instrument,
+    system-ui,
     sans-serif;
-  font-stretch: 80%;
-  padding: 0 7px 0 8px;
+  font-stretch: 78%;
+  padding: 0 8px;
   background: var(--satin);
   color: var(--ink);
   box-shadow: 0 1px 3px rgb(8 10 40 / 0.55);
@@ -196,8 +481,34 @@ svg {
   opacity: 1;
 }
 #tapes i.now {
-  background: var(--thread);
-  color: #fff;
+  background: var(--day);
+  font-weight: 700;
+}
+.dropping::after {
+  content: "Drop it anywhere";
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(255 233 77 / 0.88);
+  font:
+    700 44px Instrument,
+    system-ui,
+    sans-serif;
+  font-stretch: 80%;
+  z-index: 9;
+}
+
+@media (max-width: 374px) {
+  .acts {
+    gap: 10px;
+  }
+  .do {
+    padding: 0 12px;
+  }
+  .cut {
+    padding: 0 10px;
+  }
 }
 
 @media (min-width: 860px) {
@@ -206,20 +517,30 @@ svg {
     left: 5vw;
     top: 6vh;
     width: min(25vw, 380px);
-    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
-  #top h1 {
-    display: block;
-    font:
-      400 44px / 1 Jacquard,
-      serif;
+  #brand {
+    position: static;
+    background: none;
+    box-shadow: none;
+    height: auto;
+    padding: 0;
+    margin-left: -2px;
+  }
+  .wordmark {
+    height: 78px;
+    fill: var(--ink);
+    transform: none;
   }
   #top .free {
     display: block;
-    margin-top: 10vh;
+    margin-top: 7vh;
+    pointer-events: none;
   }
-  #top svg {
-    height: min(17vh, 9.4vw);
+  .free svg {
+    height: min(16vh, 8.6vw);
     fill: var(--ink);
   }
   #top .unit {
@@ -236,228 +557,92 @@ svg {
     margin-top: 18px;
     max-width: 30ch;
   }
+  #sound {
+    position: static;
+    order: 1;
+    margin-top: 24px;
+  }
+  #room {
+    display: none;
+  }
   #label {
     left: auto;
     right: 5vw;
     bottom: auto;
-    top: 16vh;
-    width: min(24vw, 350px);
+    top: 14vh;
+    width: min(25vw, 372px);
+    max-height: 76vh;
+  }
+  #label[data-size="steps"] {
+    max-height: 80vh;
+    top: 10vh;
+  }
+  #label[data-size="tall"] {
+    max-height: 84vh;
+    height: 84vh;
+    top: 10vh;
+  }
+  .body {
+    padding: 0 26px 6px;
+  }
+  .needle {
+    padding: 0 20px;
+  }
+  .acts {
     padding: 14px 26px 22px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    background: var(--paper);
+  }
+  .head {
+    display: block;
+    position: relative;
+  }
+  .fold {
+    display: none;
   }
   #label h2 {
     font-size: 26px;
-    margin: 16px 0 12px;
+    margin: 12px 0 12px;
     display: block;
   }
-  #big svg {
+  .big {
+    display: block;
+  }
+  .big svg {
     height: 78px;
     margin-bottom: 12px;
+    max-width: 100%;
   }
-  #label p {
+  .facts {
     font-size: 17px;
     line-height: 1.4;
   }
-  #fate {
-    margin-top: 10px;
-  }
-  .mini {
-    display: none;
-  }
-  .acts {
-    flex-wrap: wrap;
-    margin-top: 18px;
-  }
-}
-[hidden] {
-  display: none;
-}
-#label {
-  display: flex;
-  flex-direction: column;
-  max-height: min(62dvh, calc(100dvh - 32px));
-  overflow-wrap: anywhere;
-}
-#paper {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding: 4px;
-  margin: -4px;
-}
-#heading:focus-visible {
-  outline: 2px solid var(--thread);
-  outline-offset: 1px;
-}
-#big {
-  flex-shrink: 0;
-}
-#big:empty {
-  display: none;
-}
-#big svg {
-  max-width: 32vw;
-}
-#top svg {
-  max-width: 100%;
 }
 
-#since {
-  margin-left: auto;
-}
-#since[aria-pressed="true"],
-.views button[aria-pressed="true"] {
-  opacity: 1;
-}
-.mini {
-  font-size: 14px;
-  margin: 0 0 6px;
-}
-
-.acts button:first-child {
-  background: var(--ink);
-  color: white;
-  padding: 0 14px;
-}
-.acts button:not(:first-child) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.acts button:active {
-  transform: translateY(1px);
-}
-#body {
-  user-select: text;
-}
-#body p,
-#body h3,
-#body h4,
-#body ol,
-#body details,
-#body div > button {
-  margin-top: 10px;
-}
-#label p:empty {
-  display: none;
-}
-#body h3 {
-  font-size: 18px;
-}
-#body ol {
-  padding-inline-start: 22px;
-}
-#body li + li {
-  margin-top: 6px;
-}
-#body a,
-#body div > button {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-#body a {
-  display: inline-block;
-  padding: 6px 0;
-}
-#body code {
-  display: block;
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-#body summary {
-  font-weight: 600;
-  cursor: pointer;
-  line-height: 36px;
-}
-#body small {
-  display: block;
-  font-size: 14px;
-}
-#body div > button {
-  margin-right: 16px;
-}
-#body button:focus-visible,
-#body summary:focus-visible {
-  outline-offset: -2px;
-}
-select {
-  font: inherit;
-  color: inherit;
-  background: var(--satin);
-  padding: 6px;
-  max-width: 100%;
-  margin-top: 8px;
-}
-progress {
-  width: 100%;
-  accent-color: var(--ink);
-}
-@media (max-width: 859px) {
-  #top h1 {
-    position: absolute;
-    clip-path: inset(50%);
-    height: 1px;
-    width: 1px;
-    overflow: hidden;
-    font:
-      400 44px / 1 Jacquard,
-      serif;
-  }
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-}
-#label[data-panel="list"] #paper,
-#label[data-panel="guide"] #paper {
-  min-height: min(32vh, 320px);
-}
-@media (min-width: 860px) {
+@media (min-width: 860px) and (max-width: 1250px) {
   #label {
-    width: clamp(250px, 25vw, 365px);
-    max-height: 80dvh;
-    right: 4vw;
+    width: clamp(280px, 29vw, 340px);
+    right: 2vw;
   }
-  .views {
-    gap: 12px;
-    font-size: 14px;
+  .needle {
+    padding-inline: 8px;
   }
-  #big svg {
-    max-width: 100%;
-  }
-  #top .free {
-    margin-top: 10vh;
+  .body,
+  .acts {
+    padding-inline: 16px;
   }
 }
 @media (max-height: 550px) {
-  #label {
-    top: 8px;
-    bottom: auto;
-    left: auto;
-    right: 8px;
-    width: min(370px, 55vw);
-    max-height: calc(100dvh - 16px);
-  }
-  .acts button {
-    min-height: 34px;
+  #label[data-size="steps"],
+  #label[data-size="tall"] {
+    max-height: calc(100dvh - 106px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #room,
   #tapes i {
     transition: none;
   }
-}
-
-.picture {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 12px 0;
-}
-#body label {
-  display: block;
-  font-weight: 600;
 }

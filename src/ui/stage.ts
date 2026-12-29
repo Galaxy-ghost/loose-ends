@@ -1,28 +1,13 @@
-import { CELLS, COLS, MAX_PARTS } from '../cloth/pieces.ts';
+import { beforeOpening, blank } from '../cloth/fabric.ts';
+import { CELLS, COLS, ROWS } from '../cloth/pieces.ts';
 import type { Renderer } from '../cloth/render.ts';
 import type { Camera } from './camera.ts';
+import { byId } from './dom.ts';
 import { illumination } from './glow.ts';
+import { widest } from './hole.ts';
 import { MAX_FALL, type Scene, STEP } from './scene.ts';
+import { castRow, letGo } from './sound.ts';
 import type { Strands } from './strands.ts';
-
-// While reading, the rows measure input progress. No deposit is known yet.
-function blankRows() {
-  return {
-    last: 0,
-    knots: [],
-    bobbles: [],
-    stitches: Array.from({ length: CELLS }, (_, cell) => ({
-      cell,
-      timeCell: cell,
-      part: 0,
-      order: cell,
-      month: 0,
-      seed: (cell * 0.618) % 1,
-      type: cell % 4 < 2 ? 1 : -1,
-      color: Math.floor(cell / COLS) % 8 < 2 ? '#1a6c8c' : '#182a72',
-    })),
-  };
-}
 
 export function animate(
   scene: Scene,
@@ -39,22 +24,76 @@ export function animate(
     before = 0,
     debt = 0,
     slow = 0,
-    casting: number | null = null;
-  const clear = new Float32Array(MAX_PARTS * 4),
-    dark = new Uint8Array(CELLS * 4);
-  const neutral = new Float32Array(MAX_PARTS * 4);
-  neutral.set([0.212, 0.7, 0, 0]);
+    since = 0;
+  const room = byId('room');
+  let spot: ReturnType<typeof widest> = null,
+    roomKey = '';
+  function placeRoom(changed: boolean) {
+    const [w, h] = view.cell;
+    const key = [w, h, view.focusTo[1], scene.labelHeight, scene.byDate, view.framed].join();
+    if (changed || key !== roomKey) {
+      roomKey = key;
+      const hidden = scene.byDate ? 0 : Math.max(0, -view.focusTo[1] / h);
+      const last = (view.h - scene.labelHeight - 50) / h + hidden;
+      spot =
+        view.framed || scene.reading
+          ? null
+          : widest(
+              illuminationMap.open,
+              COLS,
+              ROWS,
+              (5.2 * h) / w,
+              Math.ceil(hidden + 50 / h),
+              Math.floor(last),
+            );
+      if (spot) room.style.fontSize = `${Math.max(16, Math.min(46, spot.h * h * 0.62))}px`;
+    }
+    const show = !!spot && scene.showRoom && (scene.morph <= 0.02 || scene.morph >= 0.98);
+    room.classList.toggle('on', show);
+    if (show && spot) {
+      const [x, y] = camera.project(...camera.place(spot.gx, spot.gy));
+      room.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${Math.min(1.15, Math.max(0.55, view.zoom))})`;
+    }
+  }
   function layout() {
     camera.layout();
     wool.reset();
   }
-  function cast(progress: number | null) {
-    if (progress === null) {
-      gl.load(cloth);
-      illuminationMap = illumination(scene);
-    } else if (casting === null) gl.load(blankRows());
-    casting = progress;
-    scene.dirty = 3;
+  function advanceReading(dt: number) {
+    const r = scene.reading;
+    if (!r) return;
+    const phase = r.stage,
+      rows = Math.floor(r.on / COLS);
+    r.step(dt, calm.matches);
+    if (phase !== r.stage) {
+      if (r.stage === 'on') {
+        gl.load(blank());
+        wool.feed.reset([0, 0, 20], [0, view.h, 40]);
+      }
+      if (r.stage === 'back' || r.stage === 'done') gl.load(cloth);
+      if (r.stage === 'done' && !calm.matches) {
+        for (const t of wool.tails) {
+          const a = camera.stitchAt(scene.lists[t.k][0]);
+          t.yarn.reset(a, [a[0] + 26, a[1] + 34, a[2] + 30]);
+        }
+      }
+    }
+    const next = Math.floor(r.on / COLS);
+    if (r.stage === 'on' && next !== rows) castRow(next);
+  }
+  function replay(dt: number) {
+    const left = scene.replay;
+    scene.replay = calm.matches ? 0 : Math.max(0, left - dt);
+    if (left > 0) {
+      const share = Math.min(1, scene.replay / 1.7);
+      for (const [k, s] of state.entries()) {
+        const count = scene.growth[k];
+        s.out = count * share + (count && share === 1 && cloth.parts[k].copies ? MAX_FALL : 0);
+      }
+      if (share < 1) letGo(1, 500);
+    }
+    since +=
+      ((scene.since && !scene.replay ? 1 : 0) - since) * (calm.matches ? 1 : 1 - Math.exp(-dt * 5));
   }
   function finish() {
     wool.strands.length = 0;
@@ -75,8 +114,12 @@ export function animate(
     const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
     before = now;
     requestAnimationFrame(frame);
-    if (document.hidden || (calm.matches && scene.dirty <= 0)) return;
+    if (document.hidden || (calm.matches && scene.dirty <= 0 && !scene.reading)) return;
     scene.dirty--;
+    advanceReading(dt);
+    replay(dt);
+    update();
+    if (signal.aborted) return;
     const still = calm.matches;
     scene.time += still ? 0 : dt;
     for (let k = 0; k < 2; k++) lean[k] += (leanTo[k] - lean[k]) * (still ? 0 : 1 - Math.exp(-dt * 6));
@@ -91,9 +134,11 @@ export function animate(
     if (!still)
       for (debt = Math.min(debt + dt, STEP * 5); debt >= STEP; debt -= STEP) wool.simulate(STEP, touch);
     wool.packRopes();
-    const reading = casting !== null;
-    if (reading) wool.ropes.count = 0;
-    else update();
+    const reading = scene.reading;
+    const lamp = illuminationMap.shine();
+    placeRoom(!!lamp);
+    if (reading?.stage === 'dye')
+      scene.part[scene.FREE * 4] = reading.open * cloth.lists[scene.FREE].length;
     gl.draw({
       mvp: view.mvp,
       light: illuminationMap.light3(),
@@ -103,19 +148,25 @@ export function animate(
       view: [view.w, view.h],
       time: scene.time,
       alive: still ? 0.6 : 1,
-      part: reading ? clear : scene.part,
-      kind: reading ? neutral : scene.kind,
+      part: scene.part,
+      kind: scene.kind,
       morph: reading ? 0 : scene.morph,
       quiet: reading ? 0 : quiet,
       monthSel: scene.byDate && scene.morph > 0.8 ? scene.monthAt : -1,
       disp: sheet.u,
-      glow: reading ? dark : illuminationMap.shine(),
+      glow: lamp,
       ropes: wool.ropes,
       balls: wool.balls,
       shadowSize: view.shadow,
       growth: scene.growth,
-      since: Number(scene.growth[0] >= 0),
-      cast: casting === null ? CELLS : Math.floor(CELLS * casting),
+      since,
+      dye:
+        reading?.stage === 'dye'
+          ? [reading.dye, 1]
+          : reading?.stage === 'on' || reading?.stage === 'fall'
+            ? [0, 1]
+            : [1, 0],
+      cast: reading ? reading.on - 1 : CELLS,
     });
     slow = slow * 0.96 + (dt > 0.024 ? 0.04 : 0);
     if (slow > 0.7 && scene.quality > 0.55 && scene.time > 3) {
@@ -125,7 +176,7 @@ export function animate(
       layout();
     }
   }
-  gl.load(cloth);
+  gl.load(scene.reading?.stage === 'dye' ? beforeOpening(cloth) : cloth);
   layout();
   view.turn = [...view.turnTo];
   camera.camera(1);
@@ -133,7 +184,6 @@ export function animate(
   calm.addEventListener('change', finish, { signal });
   requestAnimationFrame(frame);
   return {
-    cast,
     finish,
     layout,
     refreshLight() {

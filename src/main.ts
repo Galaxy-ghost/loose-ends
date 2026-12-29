@@ -1,77 +1,113 @@
 import example from 'virtual:example';
-import { reader } from './analyze.ts';
+import { analyze, type Report } from './analyze.ts';
+import { printedChart } from './cloth/flat.ts';
 import { create } from './cloth/render.ts';
 import { summarize } from './core/summary.ts';
-import { byId } from './ui/dom.ts';
+import { byId, h } from './ui/dom.ts';
 import { remember } from './ui/history.ts';
-import { show } from './ui/label.ts';
+import { brand } from './ui/mark.ts';
 import { display } from './ui/phone.ts';
+import { Reading } from './ui/reading.ts';
+import { turn } from './ui/sound.ts';
 
-function problem(message: string) {
-  for (const id of ['top', 'views', 'mini', 'tapes']) byId(id).hidden = true;
-  show('error', { title: 'Loose Ends', facts: message, actions: [['Reload', () => location.reload()]] });
+function problem(title: string, facts: string) {
+  document.body.classList.remove('papered');
+  byId('paper').replaceChildren();
+  for (const id of ['all', 'room', 'tapes', 'top']) byId(id).hidden = true;
+  const label = byId('label');
+  label.inert = false;
+  label.dataset.size = 'rest';
+  label.replaceChildren(
+    h('div.body', { role: 'alert' }, h('h2', null, title), h('p', null, facts)),
+    h('div.acts', null, h('button.do', { onclick: () => location.reload() }, 'Reload')),
+  );
 }
+
 async function start() {
-  const input = byId('file'),
-    canvas = byId('cloth');
-  if (!(input instanceof HTMLInputElement) || !(canvas instanceof HTMLCanvasElement)) return;
-  const analyze = reader();
-  const gl = create(canvas, { ground: '#ffe94d', lamp: '#fff7ae' });
-  if (!gl) {
-    problem('The knitting needs WebGL 2. Try a browser with hardware acceleration turned on.');
-    return;
-  }
-  let view: ReturnType<typeof display> | undefined;
-  let pending: File | undefined;
-  let busy = false,
+  const canvas = byId('cloth'),
+    input = byId('file');
+  if (!(canvas instanceof HTMLCanvasElement) || !(input instanceof HTMLInputElement)) return;
+  const colors = { ground: '#ffe94d', lamp: '#fff7ae' };
+  const gl = create(canvas, colors) ?? printedChart(canvas, colors);
+  const sound = byId('sound');
+  brand(byId('brand'), matchMedia('(prefers-reduced-motion: reduce)'));
+  sound.onclick = () => {
+    const on = sound.getAttribute('aria-pressed') !== 'true';
+    turn(on);
+    sound.textContent = on ? 'Sound on' : 'Sound off';
+    sound.setAttribute('aria-pressed', String(on));
+  };
+  let view: ReturnType<typeof display> | undefined,
     lost = false;
-  canvas.addEventListener('webglcontextlost', (event) => {
-    event.preventDefault();
+  let task = new AbortController();
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
     lost = true;
+    task.abort();
     view?.dispose();
     problem(
-      'The browser lost its graphics connection. Reload to knit again, then choose the file again.',
+      'The wool slipped off the needles',
+      'The browser took the picture away. Reload, then choose your file again.',
     );
   });
-  const read = async (file?: File) => {
-    if (lost) return;
-    if (busy) {
-      pending = file;
-      return;
-    }
-    busy = true;
-    const progress = file ? view?.start(file.size) : undefined;
-    try {
-      const { phone, cloth } = await analyze(file ?? example.phone, (p) => progress?.(p));
-      if (lost) return;
-      const older = file ? remember(summarize(phone)) : example.older;
+  const pick = () => input.click();
+  const initial = await analyze(example.phone, () => {}, task.signal).catch((error) => {
+    if (!lost) throw error;
+  });
+  if (!initial) return;
+  view = display(canvas, gl, initial, true, example.older, pick, null);
+  const take = async (file: File) => {
+    if (!view || lost) return;
+    task.abort();
+    task = new AbortController();
+    const { signal } = task,
+      r = new Reading();
+    let report: Report | undefined;
+    const stop = () => {
+      task.abort();
+      r.failed = true;
+    };
+    view.begin(r, stop, () => {
+      if (!report || signal.aborted) return;
       view?.dispose();
-      view = display(canvas, gl, phone, cloth, !file, older, () => input.click());
-    } catch (e) {
-      if (lost) return;
-      const message = e instanceof Error ? e.message : 'Choose a complete FilesystemMeta snapshot.';
-      if (view) view.failed(message);
-      else problem(message);
-    } finally {
-      busy = false;
-      if (pending) {
-        const next = pending;
-        pending = undefined;
-        void read(next);
-      }
+      view = display(canvas, gl, report, false, remember(summarize(report.phone)), pick, r);
+    });
+    try {
+      report = await analyze(
+        file,
+        (p) => {
+          r.share = Math.min(1, p.bytes / Math.max(file.size, 1));
+          r.entries = p.rows;
+        },
+        signal,
+      );
+      if (signal.aborted) return;
+      r.entries = report.phone.fileCount;
+      r.share = 1;
+      r.ready = true;
+    } catch (error) {
+      if (signal.aborted) return;
+      r.failed = true;
+      view.failed(error instanceof Error ? error.message : 'wrong', file.name, r.entries);
     }
   };
   input.onchange = () => {
     const file = input.files?.[0];
-    if (file) read(file);
     input.value = '';
+    if (file) void take(file);
   };
-  document.ondragover = (e) => e.preventDefault();
+  document.ondragover = (e) => {
+    e.preventDefault();
+    document.body.classList.add('dropping');
+  };
+  document.ondragleave = (e) => {
+    if (!e.relatedTarget) document.body.classList.remove('dropping');
+  };
   document.ondrop = (e) => {
     e.preventDefault();
+    document.body.classList.remove('dropping');
     const file = e.dataTransfer?.files[0];
-    if (file) read(file);
+    if (file) void take(file);
   };
-  await read();
 }
-start().catch(() => problem('This browser could not start the knitting. Check WebGL 2 and try again.'));
+start().catch(() => problem('Could not start the knitting', 'Reload this page and try again.'));

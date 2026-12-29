@@ -1,6 +1,6 @@
-import { COLS, MAX_PARTS, ROWS } from '../cloth/pieces.ts';
+import { CELLS, COLS, MAX_PARTS, ROWS } from '../cloth/pieces.ts';
 import { linear } from '../cloth/render.ts';
-import { ROPE_NODES, ROPE_ROWS } from '../cloth/shaders.ts';
+import { ROPE_NODES, ROPE_ROWS, UNDYED } from '../cloth/shaders.ts';
 import { yarn } from '../cloth/wool.ts';
 import type { Camera } from './camera.ts';
 import { MAX_FALL, type Scene, STEP } from './scene.ts';
@@ -139,7 +139,8 @@ export function makeStrands(scene: Scene, camera: Camera) {
   function simulate(dt: number, touch: () => void) {
     sheet.step(dt, lean);
     touch();
-    hang(dt);
+    if (scene.reading) knitOn(dt);
+    else hang(dt);
     runOut(dt);
     if (tug.on && scene.grab) {
       const b = unproject(scene.grab.x, scene.grab.y),
@@ -158,6 +159,59 @@ export function makeStrands(scene: Scene, camera: Camera) {
         (Math.hypot(b[0] - a[0], b[1] - a[1]) / 9) * 0.98,
       );
     }
+  }
+  const feed = yarn(30, 14),
+    pins2 = [0, 1].map(() => ({
+      p: Array.from({ length: 8 }, () => [0, 0, 0]),
+      n: 8,
+      measure() {
+        return Math.hypot(...this.p[7].map((v, i) => v - this.p[0][i]));
+      },
+    }));
+  function knitOn(dt: number) {
+    const { reading, time } = scene;
+    if (!reading) return;
+    const at = Math.max(0, Math.min(CELLS - 1, Math.floor(reading.on))),
+      r = ROWS - 1 - Math.floor(at / COLS),
+      n = at % COLS,
+      c = (ROWS - 1 - r) % 2 ? COLS - 1 - n : n;
+    const w = view.cell[0],
+      half = (COLS * w) / 2,
+      y = place(0, r + 0.1)[1],
+      x = place(c + 0.5, r)[0],
+      busy = reading.stage === 'on' ? 1 : 0,
+      out = reading.stage === 'dye' ? reading.t * reading.t * 1500 : 0;
+    const rock = Math.sin(time * 9) * 0.012 * busy,
+      left = -half - 74 + out,
+      right = half + 60 + out;
+    pins2[0].p.forEach((q, i) => {
+      const u = i / 7,
+        px = left + (right - left) * u;
+      q[0] = px;
+      q[1] = y + px * rock + 2;
+      q[2] = 15;
+    });
+    const dip = Math.sin(time * 21) * 5 * busy;
+    pins2[1].p.forEach((q, i) => {
+      const u = 1 - i / 7;
+      q[0] = x + (half * 0.9 + 60) * u + out;
+      q[1] = y + 6 + dip + half * 0.34 * u;
+      q[2] = 24 + 40 * u;
+    });
+    const top = unproject(view.w * 0.5 + Math.sin(time * 0.9) * view.w * 0.22, -50),
+      from = [x, y + 4, 26],
+      to = [top[0], top[1], 50];
+    if (!busy) return;
+    feed.step(
+      dt,
+      [0, -700, 0],
+      [
+        [0, from],
+        [29, to],
+      ],
+      12,
+      (Math.hypot(to[0] - from[0], to[1] - from[1]) * 1.09) / 29,
+    );
   }
   function hang(dt: number) {
     const g = pullOfGravity();
@@ -251,7 +305,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
     ropes.info.fill(0);
     let row = 0;
     const add = (
-      y: ReturnType<typeof yarn>,
+      y: Pick<ReturnType<typeof yarn>, 'p' | 'n' | 'measure'>,
       wool: string,
       r: number,
       flow: number,
@@ -267,7 +321,15 @@ export function makeStrands(scene: Scene, camera: Camera) {
       row++;
     };
     const r = view.cell[0] * 0.25;
-    if (!scene.byDate && scene.morph < 0.3)
+    if (
+      scene.reading &&
+      !scene.calm.matches &&
+      (scene.reading.stage === 'on' || scene.reading.stage === 'dye')
+    ) {
+      for (const q of pins2) add(q, '#f03a1f', view.cell[0] * 0.5, 0, -1, 0);
+      if (scene.reading.stage === 'on') add(feed, UNDYED, r * 1.1, scene.time * 60, 0.9, 0);
+    }
+    if (!scene.reading && !scene.byDate && scene.morph < 0.3)
       for (const t of tails)
         if (!state[t.k].out && state[t.k].mode === 'rest')
           add(t.yarn, parts[t.k].stitches < 10 ? '#e3177a' : cloth.yarn[t.k], r * 1.45, 0, 0.5, 0.2);
@@ -290,6 +352,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
     balls,
     strands,
     reset,
+    feed,
     advance,
     simulate,
     packRopes,

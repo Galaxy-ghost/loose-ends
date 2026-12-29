@@ -95,6 +95,7 @@ function sewingSteps(id: string, steps: readonly string[]) {
         : `<g class="pin" transform="translate(${HOLE} ${n}) rotate(${next ? 0 : 14})"><path class="steel" d="M0 3L-1.7 -3L-1.7 -20Q0 -25 1.7 -20L1.7 -3Z"/><path class="eye" d="M0 -20.5v4"/></g>`;
     thread.innerHTML = `<svg width="24" height="${tall}" viewBox="0 0 24 ${tall}">${holes}${sewn}${needle}</svg>`;
   }
+  draw();
   new ResizeObserver(draw).observe(list);
   return el;
 }
@@ -181,14 +182,13 @@ export function leaflet(onChoose: () => void, onClose: () => void) {
   const g = guide;
   const first = g.phone[0].split('applefeedback://');
   const steps = sewingSteps('guide', g.phone);
-  // The one word a person has to type is a link they can tap.
   const t = steps.querySelector('.t');
   t?.replaceChildren(
     ...printed(first[0]),
     h('b.address', null, 'applefeedback://'),
     ...printed(first[1]),
   );
-  const feedback = h('a.open', { href: 'applefeedback://' }, 'Open the Feedback app');
+  const feedback = h('a', { href: 'applefeedback://' }, 'Open the Feedback app');
   const name = h(
     'p.filename',
     null,

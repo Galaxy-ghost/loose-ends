@@ -1,5 +1,5 @@
 import { COLS } from '../cloth/pieces.ts';
-import { month, size } from '../copy/words.ts';
+import { gb, month, size } from '../copy/words.ts';
 import type { Camera } from './camera.ts';
 import { el } from './dom.ts';
 import type { Scene } from './scene.ts';
@@ -25,7 +25,7 @@ export function tapes(scene: Scene, camera: Camera, root: HTMLElement) {
     for (const { c, node, row } of bands) {
       const [x, y] = position(row),
         now = c.month === scene.monthAt;
-      const fits = now || (y - low > 20 && Math.abs(y - selected) > 20);
+      const fits = now || (y - low > 25 && Math.abs(y - selected) > 25);
       node.hidden = !fits;
       if (!fits) continue;
       const yy = Math.floor(c.month / 12);
@@ -37,15 +37,6 @@ export function tapes(scene: Scene, camera: Camera, root: HTMLElement) {
       node.style.transform = `translate(${Math.min(x - 5, scene.view.w - 72)}px,${Math.max(12, y)}px) translateY(-50%)`;
     }
   };
-}
-export function datePanel(scene: Scene, choose: (m: number) => void) {
-  const select = el('select');
-  select.setAttribute('aria-label', 'Month written');
-  const rows = scene.cloth.calendar;
-  for (const band of rows) select.add(new Option(month(band.month), String(band.month)));
-  select.value = String(scene.monthAt);
-  select.onchange = () => choose(Number(select.value));
-  return select;
 }
 export function monthWords(scene: Scene) {
   const band = scene.cloth.calendar.find((b) => b.month === scene.monthAt);
@@ -60,13 +51,13 @@ export function monthWords(scene: Scene) {
     .filter((d) => d.bytes)
     .sort((a, b) => b.bytes - a.bytes);
   const total = amounts.reduce((n, d) => n + d.bytes, 0);
+  if (!band.month)
+    return { title: 'Files without a date', facts: 'The snapshot did not date this space.' };
+  const share = total / scene.parts.reduce((n, p) => (p.fate === 'free' ? n : n + p.bytes), 0);
+  const names = amounts.slice(0, 3).map((d) => `${d.name} ${size(d.bytes)}`);
   return {
-    title: band.month ? `${size(total)} written in ${month(band.month)}` : 'Files without a date',
-    facts: band.month
-      ? `Mostly ${amounts
-          .slice(0, 3)
-          .map((d) => d.name)
-          .join(', ')}. Newest on top. Slide down the rows to go back.`
-      : 'The snapshot did not date this space.',
+    big: total >= 5e7 ? gb(total) : undefined,
+    title: `${total >= 5e7 ? 'GB' : size(total)} written in ${month(band.month)}`,
+    facts: `Mostly ${new Intl.ListFormat('en-GB').format(names)}.${share > 0.2 ? ` That is ${Math.round(share * 100)}% of everything here.` : ''}${scene.monthAt === scene.cloth.last ? ' Slide down the rows to go back.' : ''}`,
   };
 }

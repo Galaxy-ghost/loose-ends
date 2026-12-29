@@ -5,7 +5,7 @@ import type { Deposit, Fate, Phone } from '../core/phone.ts';
 export const gb = (bytes: number) => (bytes / 1e9).toFixed(bytes >= 100e9 ? 0 : 1);
 export function size(bytes: number) {
   if (bytes >= 50e6) return `${gb(bytes)} GB`;
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
+  if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
   if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(1)} KB`;
   return `${Math.round(bytes)} B`;
 }
@@ -29,12 +29,6 @@ export function month(m: number) {
     : 'Unknown date';
 }
 
-export const fateNames: Record<Fate, string> = {
-  keep: 'Keep',
-  melt: 'Clears itself',
-  pour: 'Can clear',
-  stuck: 'Stuck',
-};
 export const fates: Record<Fate, string> = {
   keep: 'Keep this. It belongs to you or helps the phone work.',
   pour: 'Pull the loose end to rehearse clearing it.',
@@ -56,7 +50,13 @@ export function description(p: Piece) {
     return 'Your iPhone counts this as used, but the file does not say what it is.';
   if (p.fate === 'free') return 'The hole shows the space your iPhone reports as free.';
   if (p.members.length === 1) return facts(p.members[0]);
-  return `${p.members.length.toLocaleString('en-US')} groups of files share this wool. The largest are listed first.`;
+  const files = p.members.reduce((sum, m) => sum + m.files, 0);
+  const first = Math.min(...p.members.map((m) => m.firstWrite));
+  const from = new Date(first * 1000);
+  const since = Number.isFinite(from.getTime())
+    ? `, since ${month(from.getUTCFullYear() * 12 + from.getUTCMonth())}`
+    : '';
+  return `From ${p.id === 'app-bundles' ? p.title : `${p.members.length} groups`}${since}, in ${files.toLocaleString('en-US')} files.`;
 }
 export function headline(phone: Phone) {
   const f = finding(phone);

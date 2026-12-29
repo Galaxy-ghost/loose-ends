@@ -24,9 +24,7 @@ self.onmessage = async ({ data }: MessageEvent<Blob | Phone>) => {
       /incomplete|missing|ended early|decompress|invalid compressed|unexpected end/i.test(message);
     send({
       type: 'error',
-      message: incomplete
-        ? 'This file ended early or is missing part of the snapshot. Save a fresh copy from Files and try again.'
-        : 'This file could not be read. Choose a complete FilesystemMeta .tgz, .tar, .zip or .fslisting file.',
+      message: /one snapshot at a time/i.test(message) ? 'several' : incomplete ? 'broken' : 'wrong',
     });
   }
 };

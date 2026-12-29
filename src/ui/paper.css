@@ -1,0 +1,399 @@
+/* Steps: a sewing card. Holes on the left, the red thread goes through the ones that are done. */
+.card {
+  position: relative;
+}
+.thread {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  pointer-events: none;
+}
+.hole {
+  fill: var(--ink);
+  fill-opacity: 0.55;
+}
+.yarn {
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.pin .steel {
+  fill: #6f7690;
+  stroke: var(--ink);
+  stroke-width: 0.7;
+}
+.pin .eye {
+  stroke: var(--satin);
+  stroke-width: 1.1;
+}
+.sew li {
+  position: relative;
+}
+.sew button {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 0 11px 25px;
+  min-height: 46px;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.sew .n {
+  font-weight: 700;
+}
+.sew .done .t {
+  color: var(--soft);
+}
+.sew .next .n {
+  color: var(--ink);
+}
+
+.pattern {
+  margin-top: 8px;
+}
+.pattern + .pattern {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 2px dashed rgb(22 36 92 / 0.4);
+}
+.pattern h3,
+.leaflet h3,
+.sampler h3,
+.ledger h3 {
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 700;
+  font-stretch: 82%;
+}
+.pattern .sew {
+  margin: 2px 0 10px;
+}
+.notes h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+.notes p {
+  text-wrap: pretty;
+}
+.proof {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0 2px;
+  font-weight: 600;
+}
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+}
+.warning {
+  margin: 18px 0 8px;
+  padding: 10px 12px;
+  background: var(--day);
+}
+
+/* The sampler */
+.sampler section {
+  margin: 14px 0 22px;
+}
+.sampler h3,
+.ledger h3 {
+  display: flex;
+  justify-content: space-between;
+}
+.size {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pieces > li {
+  border-top: 1px solid rgb(22 36 92 / 0.22);
+}
+.pieces {
+  margin-top: 8px;
+}
+.piece {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 0;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.swatch {
+  width: 92px;
+  height: 52px;
+  display: block;
+  --z: 5.111px;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--z) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--z) 51%
+    repeat-x;
+}
+.inside {
+  padding: 2px 0 16px;
+}
+.inside h5 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 12px 0 2px;
+}
+.find {
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.members li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.files li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 7px 0;
+  border-top: 1px dashed rgb(22 36 92 / 0.3);
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.files .where {
+  grid-column: 1 / -1;
+  font-stretch: 75%;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+/* What came and what left */
+.ledger section {
+  margin: 14px 0 6px;
+}
+.ledger li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 7px 0 5px;
+}
+.ledger .name {
+  font-weight: 600;
+}
+.ledger em {
+  font-style: normal;
+  background: var(--day);
+  padding: 1px 7px;
+  margin-left: 6px;
+}
+.strand {
+  grid-column: 1 / -1;
+  height: 12px;
+  margin-top: 3px;
+  display: block;
+  overflow: hidden;
+}
+
+/* The picture on its way out */
+.shot {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 10px auto 6px;
+  box-shadow: 0 1px 4px rgb(8 10 40 / 0.5);
+}
+.shot.tall {
+  height: min(34dvh, 420px);
+}
+.shot.wide {
+  width: 100%;
+  height: auto;
+}
+.choices {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+.choices button {
+  min-height: 44px;
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.choices button[aria-pressed="true"] {
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, var(--thread) 60%, transparent 0) 6px calc(100% - 9px) / 7px 2px repeat-x;
+  background-clip: content-box;
+}
+
+/* The leaflet */
+.leaflet {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+  animation: unfold 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes unfold {
+  from {
+    transform: translateY(40%) rotate(1.4deg);
+    opacity: 0;
+  }
+}
+.band {
+  flex: none;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+  background: var(--day);
+}
+.chart {
+  fill: var(--ink);
+}
+.chart .grid {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.34;
+  stroke-width: 0.08;
+}
+.back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 23px);
+  right: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--paper);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.leaves {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 26px;
+}
+.leaves:focus-visible {
+  outline-offset: -4px;
+}
+.leaflet h2 {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.leaflet .lead {
+  font-size: 18px;
+  margin: 10px 0 20px;
+}
+.leaflet h3 {
+  margin: 24px 0 4px;
+}
+.leaflet .lead + h3 {
+  margin-top: 0;
+}
+.leaflet p {
+  text-wrap: pretty;
+}
+.leaflet p + p {
+  margin-top: 8px;
+}
+.leaflet .sew button {
+  font-size: 18px;
+  padding-block: 12px;
+}
+.address {
+  white-space: nowrap;
+}
+.leaf a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.filename {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+  background: var(--day);
+  border-top: 1px dashed var(--ink);
+  line-height: 1.2;
+}
+.foot .do {
+  flex: none;
+  min-height: 52px;
+  font-weight: 600;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+@media (min-width: 860px) {
+  .leaflet {
+    inset: 5vh auto 5vh 5vw;
+    width: min(59vw, 920px);
+    box-shadow:
+      0 3px 5px rgb(60 40 0 / 0.35),
+      0 26px 50px rgb(90 60 0 / 0.35);
+    transform: rotate(-0.5deg);
+  }
+  .leaves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 26px 0 26px;
+    background: linear-gradient(
+      90deg,
+      transparent calc(50% - 26px),
+      rgb(120 90 0 / 0.13) 50%,
+      rgb(255 255 255 / 0.55) 50%,
+      transparent calc(50% + 22px)
+    );
+  }
+  .leaf {
+    padding: 0 38px;
+  }
+  .leaf > h3:first-child {
+    margin-top: 0;
+  }
+  .leaflet h2 {
+    font-size: 46px;
+  }
+  .foot {
+    padding: 16px 38px;
+  }
+  .papered #label {
+    visibility: hidden;
+  }
+  .papered #top {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaflet {
+    animation: none;
+  }
+  .ring {
+    transition: none;
+  }
+}
