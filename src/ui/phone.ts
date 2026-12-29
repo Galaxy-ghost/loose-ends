@@ -18,7 +18,7 @@ import { picture, share, swatchSheet } from './share.ts';
 import { since } from './since.ts';
 import { animate } from './stage.ts';
 import { makeStrands } from './strands.ts';
-import { monthWords, tapes } from './time.ts';
+import { months, tapes } from './time.ts';
 
 function amountOf(bytes: number) {
   if (bytes >= 100e6) return { big: gb(bytes), unit: 'GB' };
@@ -43,6 +43,7 @@ export function display(
   const camera = makeCamera(scene),
     wool = makeStrands(scene, camera);
   const marks = tapes(scene, camera, byId('tapes'));
+  const datePanel = months(scene, speak);
   const nav = needle(go);
   const show = labelFor(scene.label, nav.el, calm);
   const touch = hands(
@@ -313,7 +314,7 @@ export function display(
         },
       };
     }
-    if (place === 'date') return { key: 'date', ...monthWords(scene) };
+    if (place === 'date') return datePanel();
     if (place === 'since' && comparison) {
       const { came, left, older, ledger } = comparison;
       return {
@@ -484,6 +485,7 @@ export function display(
         if (panel || scene.guide || problem) close();
         else go('kind');
       }
+      if (e.target instanceof HTMLInputElement) return;
       if (scene.byDate && !panel && !scene.guide && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
         const index = cloth.calendar.findIndex((b) => b.month === scene.monthAt);
         const band = cloth.calendar[index + (e.key === 'ArrowDown' ? 1 : -1)];
