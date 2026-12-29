@@ -4,6 +4,8 @@ import { summarize } from './src/core/summary.ts';
 import { sampleSnapshot } from './src/demo/sample.ts';
 
 export default defineConfig({
+  // GitHub Pages serves the site from a folder.
+  base: './',
   // Combining font-stretch percentages into the font shorthand drops Instrument Sans in Chromium.
   build: { cssMinify: false },
   plugins: [
