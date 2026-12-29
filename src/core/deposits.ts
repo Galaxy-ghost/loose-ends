@@ -1,4 +1,4 @@
-import { Applications, displayName } from './containers.ts';
+import { Applications } from './containers.ts';
 import type { Deposit, FileSample } from './phone.ts';
 import { app, folderPlace, knownPlace, type Place } from './places.ts';
 
@@ -64,7 +64,7 @@ export function deposits() {
   const apps = new Applications();
   const buckets = new Map<string, Bucket>();
 
-  function classify(path: string) {
+  function classify(path: string): { key: string; copy?: string; resolve: () => Place } {
     const discarded =
       /\/Library\/Caches\/com\.apple\.cache_delete\/com\.apple\.CacheDeleteAppContainerCaches\.discardedCaches\/([^/]+)\/([^/]+)/.exec(
         path,
@@ -76,7 +76,7 @@ export function deposits() {
         key,
         copy,
         resolve: (): Place => {
-          const name = displayName(raw, apps.names);
+          const name = apps.displayName(raw);
           return {
             id: key,
             title: `${name} discarded caches`,
@@ -89,7 +89,8 @@ export function deposits() {
       };
     }
     const match = apps.match(path);
-    const known = match?.place ?? knownPlace(path);
+    if (match?.resolve) return match;
+    const known = knownPlace(path);
     if (match?.container && !known?.remedy)
       return { key: match.key, resolve: () => apps.place(match.container, match.cache) };
     const place = known ?? folderPlace(path);

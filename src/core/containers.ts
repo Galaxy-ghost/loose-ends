@@ -55,15 +55,8 @@ const aliases = new Map(
   }),
 );
 
-export function displayName(bundle: string, names: ReadonlyMap<string, string>) {
-  const lower = bundle.toLowerCase();
-  const known = aliases.get(lower);
-  if (known) return known;
-  const match = lower
-    .split('.')
-    .reverse()
-    .find((part) => names.has(part));
-  return match ? (names.get(match) ?? bundle) : bundle;
+function shortName(name: string) {
+  return name.length <= 60 ? name : Array.from(name).slice(0, 60).join('');
 }
 
 function identify(container: Container, path: string) {
@@ -90,25 +83,39 @@ function identify(container: Container, path: string) {
 }
 
 export class Applications {
-  readonly names = new Map<string, string>();
-  readonly containers = new Map<string, Container>();
+  private names = new Map<string, { name: string; uuid: string } | null>();
+  private containers = new Map<string, Container>();
+
+  displayName(bundle: string) {
+    const lower = bundle.toLowerCase();
+    const known = aliases.get(lower);
+    if (known) return known;
+    for (const part of lower.split('.').reverse()) {
+      const match = this.names.get(part);
+      if (match) return match.name;
+    }
+    return shortName(bundle);
+  }
 
   match(path: string) {
     const bundle =
-      /^\/(?:private\/)?var\/containers\/Bundle\/Application\/[^/]+\/([^/]+)\.app(?:\/|$)/.exec(path);
+      /^\/(?:private\/)?var\/containers\/Bundle\/Application\/([^/]+)\/([^/]+)\.app(?:\/|$)/.exec(path);
     if (bundle) {
-      const name = bundle[1];
-      this.names.set(name.toLowerCase(), name);
+      const [, uuid, folder] = bundle;
+      const id = `bundle:${uuid}`;
+      const lower = folder.toLowerCase();
+      const previous = this.names.get(lower);
+      if (previous && previous.uuid !== uuid) this.names.set(lower, null);
+      else if (previous === undefined && lower !== 'app' && lower !== 'runner')
+        this.names.set(lower, { name: shortName(folder), uuid });
       return {
-        key: `bundle:${name}`,
-        place: {
-          id: `bundle:${name}`,
-          title: name,
-          owner: app(name, null),
-          bar: 'apps',
-          fate: 'keep',
-          remedy: null,
-        } satisfies Place,
+        key: id,
+        resolve: (): Place => {
+          // A later bundle can make a once unique folder name ambiguous.
+          const name =
+            aliases.get(lower) ?? this.names.get(lower)?.name ?? `Unnamed app ${uuid.slice(0, 8)}`;
+          return { id, title: name, owner: app(name, null), bar: 'apps', fate: 'keep', remedy: null };
+        },
       };
     }
     const match =
@@ -129,14 +136,14 @@ export class Applications {
       this.containers.set(uuid, container);
     }
     identify(container, relative);
-    const cache = relative.startsWith('Library/Caches/') || relative.startsWith('tmp/');
+    const cache = /^(Library\/Caches|tmp)(\/|$)/.test(relative);
     return { key: uuid + (cache ? ':cache' : ':data'), container, cache };
   }
 
   place(container: Container, cache: boolean): Place {
     const { uuid, bundle, kind } = container;
     const name = bundle
-      ? displayName(bundle, this.names)
+      ? this.displayName(bundle)
       : `Unnamed ${kind === 'groups' ? 'group' : kind === 'plugins' ? 'plug-in' : 'app'} ${uuid.slice(0, 8)}`;
     const appleCache = cache && bundle?.toLowerCase().startsWith('com.apple.');
     const clearable = cache && !appleCache && bundle !== null && kind === 'applications';

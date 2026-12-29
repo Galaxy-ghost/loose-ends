@@ -438,7 +438,7 @@ test('Bundle UUIDs stay distinct when names are generic or shared, even after la
 });
 
 test('Display names are bounded and paths and device names contain no control or bidi characters', async () => {
-  const name = 'A\u202e\u0000' + 'z'.repeat(900);
+  const name = `A\u202e\u0000${'z'.repeat(900)}`;
   const phone = await read(
     tar({
       'device.fslisting': encode(
