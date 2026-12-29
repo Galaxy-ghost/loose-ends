@@ -1,6 +1,6 @@
 import { letters, swatches } from '../cloth/fabric.ts';
 import { CELLS, COLS, MAX_PARTS, ROWS } from '../cloth/pieces.ts';
-import { type Frame, linear, mul, type Renderer } from '../cloth/render.ts';
+import { type Frame, linear, mul } from '../cloth/render.ts';
 import { ROPE_NODES, ROPE_ROWS } from '../cloth/shaders.ts';
 import { yarn } from '../cloth/wool.ts';
 import { headline as first, gb, units } from '../copy/words.ts';
@@ -67,7 +67,8 @@ const still = (
 });
 
 // ---- swatches: one hidden frame that holds them all -------------------------------------------
-export function swatchSheet({ canvas, cloth, kind }: Scene, gl: Renderer) {
+export function swatchSheet({ renderer: gl, cloth, kind }: Scene) {
+  const { canvas } = gl;
   const { wide, tall, across, cell, sharp } = SWATCH,
     sheet = swatches(cloth, wide, tall, across),
     w = COLS * cell[0],
@@ -191,13 +192,13 @@ function headline(phone: Phone, names: boolean) {
 }
 // Draws at one and a half times the size and scales down, so the hairs stay fine.
 export function picture(
-  { canvas, cloth, kind }: Scene,
-  gl: Renderer,
+  { renderer: gl, cloth, kind }: Scene,
   phone: Phone,
   shape: Shape,
   own: boolean,
   names: boolean,
 ) {
+  const { canvas } = gl;
   const S = SHAPES[shape],
     sharp = 1.5,
     { parts, lists, free } = cloth;

@@ -1,6 +1,5 @@
 import { beforeOpening, blank } from '../cloth/fabric.ts';
 import { CELLS, COLS, ROWS } from '../cloth/pieces.ts';
-import type { Renderer } from '../cloth/render.ts';
 import type { Camera } from './camera.ts';
 import { byId } from './dom.ts';
 import { illumination } from './glow.ts';
@@ -11,7 +10,6 @@ import type { Strands } from './strands.ts';
 
 export function animate(
   scene: Scene,
-  gl: Renderer,
   camera: Camera,
   wool: Strands,
   touch: () => void,
@@ -71,10 +69,10 @@ export function animate(
     r.step(dt, calm.matches);
     if (phase !== r.stage) {
       if (r.stage === 'on') {
-        gl.load(blank());
+        scene.renderer.load(blank());
         wool.feed.reset([0, 0, 20], [0, view.h, 40]);
       }
-      if (r.stage === 'back' || r.stage === 'done') gl.load(cloth);
+      if (r.stage === 'back' || r.stage === 'done') scene.renderer.load(cloth);
       if (r.stage === 'done' && !calm.matches) {
         for (const t of wool.tails) {
           const a = camera.stitchAt(scene.lists[t.k][0]);
@@ -144,7 +142,7 @@ export function animate(
     placeRoom(!!lamp);
     if (reading?.stage === 'dye')
       scene.part[scene.FREE * 4] = reading.open * cloth.lists[scene.FREE].length;
-    gl.draw({
+    scene.renderer.draw({
       mvp: view.mvp,
       light: illuminationMap.light3(),
       cell: view.cell,
@@ -181,7 +179,13 @@ export function animate(
       layout();
     }
   }
-  gl.load(scene.reading?.stage === 'dye' ? beforeOpening(cloth) : cloth);
+  function load() {
+    const phase = scene.reading?.stage;
+    scene.renderer.load(
+      phase === 'dye' ? beforeOpening(cloth) : phase === 'on' || phase === 'fall' ? blank() : cloth,
+    );
+  }
+  load();
   layout();
   view.turn = [...view.turnTo];
   camera.camera(1);
@@ -191,6 +195,7 @@ export function animate(
   return {
     finish,
     layout,
+    load,
     refreshLight() {
       illuminationMap = illumination(scene);
     },

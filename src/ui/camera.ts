@@ -3,7 +3,7 @@ import { mul } from '../cloth/render.ts';
 import type { Scene } from './scene.ts';
 export type Camera = ReturnType<typeof makeCamera>;
 export function makeCamera(scene: Scene) {
-  const { canvas, cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
+  const { cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
   function place(gx: number, gy: number): [number, number] {
     let x = (gx - COLS / 2) * view.cell[0];
     const y = (ROWS / 2 - gy) * view.cell[1];
@@ -69,6 +69,7 @@ export function makeCamera(scene: Scene) {
     view.framed = view.w >= 860;
     view.dpr = Math.min(devicePixelRatio || 1, view.framed ? 2 : 2.25) * scene.quality;
 
+    const { canvas } = scene.renderer;
     canvas.width = Math.round(view.w * view.dpr);
     canvas.height = Math.round(view.h * view.dpr);
     if (view.framed) {

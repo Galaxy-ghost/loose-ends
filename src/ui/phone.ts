@@ -37,7 +37,7 @@ export function display(
 ) {
   const lifetime = new AbortController(),
     { signal } = lifetime;
-  const scene = sceneFor(cloth, canvas, byId('label'));
+  const scene = sceneFor(cloth, canvas, gl, byId('label'));
   scene.reading = reading;
   const { parts, loose, state, calm } = scene;
   const camera = makeCamera(scene),
@@ -56,7 +56,7 @@ export function display(
     },
     signal,
   );
-  const stage = animate(scene, gl, camera, wool, touch, update, signal);
+  const stage = animate(scene, camera, wool, touch, update, signal);
   const name = phone.model || 'iPhone',
     scale = units(phone.capacity);
   const tag = `${example ? 'Example' : 'Your'} ${name}. One row is ${scale}.`;
@@ -78,7 +78,7 @@ export function display(
   const back = act('Back to the cloth', close, 'do');
   const sharePanel = share(
     !example,
-    (shape, names) => capture(() => picture(scene, gl, phone, shape, !example, names)),
+    (shape, names) => capture(() => picture(scene, phone, shape, !example, names)),
     close,
     speak,
   );
@@ -89,11 +89,12 @@ export function display(
     ),
   );
   function capture<T>(draw: () => T) {
+    const { canvas } = scene.renderer;
     const { width, height } = canvas;
     try {
       return draw();
     } finally {
-      gl.load(cloth);
+      scene.renderer.load(cloth);
       canvas.width = width;
       canvas.height = height;
       stage.refreshLight();
@@ -164,7 +165,9 @@ export function display(
       return {
         ...first,
         key: 'home',
-        facts: first.facts + (gl.flat ? ' This browser cannot draw wool, so you see the chart.' : ''),
+        facts:
+          first.facts +
+          (scene.renderer.flat ? ' This browser cannot draw wool, so you see the chart.' : ''),
         acts: example ? [main, read] : f < 0 ? [main, read] : [main, { ...make, kind: 'cut' }],
       };
     }
@@ -300,7 +303,7 @@ export function display(
         big: gb(bytes),
         title: `GB in ${count} ${count === 1 ? 'piece' : 'pieces'}`,
         more: () => {
-          swatches ??= capture(() => swatchSheet(scene, gl));
+          swatches ??= capture(() => swatchSheet(scene));
           return [
             sampler(parts, swatches, (k) => go('kind', k)),
             h(
@@ -507,9 +510,17 @@ export function display(
     }
   });
   return {
+    redraw(renderer: Renderer) {
+      scene.renderer = renderer;
+      swatches = undefined;
+      stage.load();
+      stage.refreshLight();
+      if (!renderer.flat) speak();
+      camera.layout();
+    },
     begin(r: Reading, cancel: () => void, ready: () => void) {
       removeGuide();
-      gl.load(cloth);
+      scene.renderer.load(cloth);
       scene.reading = r;
       swap = ready;
       stop = cancel;

@@ -36,6 +36,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
+canvas#chart,
 canvas#cloth {
   position: fixed;
   inset: 0;
@@ -45,6 +46,21 @@ canvas#cloth {
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
+}
+#chart {
+  pointer-events: none;
+}
+#notice:not(:empty) {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  background: var(--satin);
+  padding: 4px 10px;
+  box-shadow: 0 1px 3px rgb(8 10 40 / 0.55);
+  z-index: 1;
 }
 canvas#cloth.holding {
   cursor: grabbing;
