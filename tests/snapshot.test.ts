@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
+import { buildBinaryPlist } from 'rork-plist';
+import { compare } from '../src/core/compare.ts';
+import { finding } from '../src/core/finding.ts';
+import { readSnapshot } from '../src/core/read.ts';
+import { sampleSnapshot } from '../src/demo/sample.ts';
+import { tar } from '../src/demo/tar.ts';
+
+const read = (blob: Blob) => readSnapshot(blob, () => {});
+const listing = (rows: string[]) =>
+  [
+    'Version: 27',
+    'Hashed: NO',
+    'Total: 8000000000',
+    'Free: 5000000000',
+    'Used: 100',
+    '-----',
+    'Mode\tUID\tGID\tA\tmtime\tB\tFile-Size\tC\tCompression\tSize-On-Disk\tD\tFS-Purgeable-Flags\tPath',
+    '-----',
+    '<BEGIN>',
+    ...rows,
+    '<END>',
+  ].join('\r\n');
+const row = (size: number, flags: number, path: string) =>
+  [33188, 501, 501, 0, 1798320000, 0, 999, 0, '-', size, 0, flags, path].join('\t');
+const encode = (text: string) => new TextEncoder().encode(text);
+
+test('A single listing keeps unknown folders, excess bytes and separate purgeable bytes', async () => {
+  const blob = new Blob([
+    listing([
+      row(3500000000, 0, '/private/var/mobile/Library/未知/file'),
+      row(1024, 0, '/private/var/mobile/Library/Logs/saved'),
+      row(2048, 517, '/private/var/mobile/Library/Logs/reclaimable'),
+    ]),
+  ]);
+  const phone = await read(blob);
+  assert.equal(phone.free, 5000000000);
+  assert.equal(phone.unexplained, 0);
+  assert.equal(phone.listedExcess, 500003072);
+  assert.equal(phone.takenAt, 0);
+  assert.deepEqual(
+    phone.deposits.map((d) => [d.title, d.bytes, d.fate]),
+    [
+      ['未知', 3500000000, 'keep'],
+      ['System logs (purgeable)', 2048, 'melt'],
+      ['System logs', 1024, 'keep'],
+    ],
+  );
+  assert.equal(finding(phone), null);
+});
+
+test('ZIP without metadata uses one volume reading and late app clues, even after a container changes UUID', async () => {
+  const snapshot = async (uuid: string, bytes: number) => {
+    const zip = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
+    const app = `/private/var/mobile/Containers/Data/Application/${uuid}/`;
+    await zip.add(
+      'folder/one.fslisting',
+      new TextReader(
+        listing([
+          row(bytes, 0, `${app}Documents/doc`),
+          row(
+            0,
+            0,
+            `${app}Library/SplashBoard/Snapshots/sceneID:org.example.quill-AAAA1234-0000-4000-9000-000000000000/`,
+          ),
+          row(
+            300,
+            0,
+            '/private/var/mobile/Containers/Shared/AppGroup/X/Library/Preferences/group.org.example.quill.plist',
+          ),
+          row(100, 0, '/private/var/mobile/Containers/Data/Application/Y/Documents/unnamed'),
+        ]),
+      ),
+    );
+    await zip.add(
+      'folder/two.fslisting',
+      new TextReader(
+        listing([row(900, 0, '/private/var/containers/Bundle/Application/Z/Quill.app/Quill')]),
+      ),
+    );
+    return read(await zip.close());
+  };
+  const a = await snapshot('app-a', 1100);
+  const b = await snapshot('app-b', 2000);
+  assert.equal(b.capacity, 8000000000);
+  assert.equal(b.unnamedContainers.applications, 1);
+  assert.equal(b.unnamedContainers.groups, 0);
+  assert.equal(b.deposits.filter((d) => d.owner.kind === 'app' && d.owner.name === 'Quill').length, 3);
+  const changes = compare(a, b);
+  assert.deepEqual(
+    changes.map((c) => [c.kind, c.delta]),
+    [['grew', 900]],
+  );
+});
+
+test('Double gzip with binary metadata keeps iOS estimates separate from file sizes', async () => {
+  const gzip = (file: Blob) =>
+    new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  const snapshot = tar({
+    'one.fslisting': encode(
+      listing([row(3200000000, 0, '/private/var/mobile/Library/PosterBoard/picture')]),
+    ),
+    'metadata.plist': new Uint8Array(
+      buildBinaryPlist({
+        TimestampBegin: '2026-12-27T00:00:00Z',
+        Volumes: {
+          '/': { CapacityBytes: 6000000000, FreeBytes: 1500000000 },
+          '/private/var': { CapacityBytes: 6000000000, FreeBytes: 1500000900 },
+        },
+        CacheDeletePerVolumeInfo: [
+          {
+            CACHE_DELETE_VOLUME: '/',
+            CACHE_DELETE_ITEMIZED_PURGEABLE: {
+              High: { CACHE_DELETE_FREESPACE: 1000, 'org.example.service': 30 },
+              Low: { CACHE_DELETE_ITEMIZED_PURGEABLE: { 'org.example.service': 10 } },
+            },
+          },
+        ],
+      }),
+    ),
+    'SpaceAttributionSnapshot.plist': new Uint8Array(
+      buildBinaryPlist({
+        'App Sizer': {
+          'Apps Data': [
+            { Bundles: ['com.apple.fakeapp.SystemData'], dataSize: 4000 },
+            { Bundles: [] },
+            { fixedSize: 4 },
+            'unknown',
+          ],
+        },
+      }),
+    ),
+  });
+  const phone = await read(await gzip(await gzip(snapshot)));
+  assert.equal(phone.unexplained, 1300000000);
+  assert.deepEqual(
+    phone.appSizes.map((a) => [a.bar, a.fixedSize, a.dataSize]),
+    [['system-data', null, 4000]],
+  );
+  assert.deepEqual(
+    phone.purgeEstimates.map((p) => Object.values(p.services)),
+    [[30], [10]],
+  );
+  assert.equal(finding(phone)?.reason.kind, 'recent');
+});
+
+test('The demo reports the repeated firmware and compares with 23 December through the file reader', async () => {
+  const older = await read(sampleSnapshot('older'));
+  const rows: number[] = [];
+  const newer = await readSnapshot(sampleSnapshot('newer'), (p) => rows.push(p.rows));
+  assert.equal(newer.takenAt - older.takenAt, 4 * 86400);
+  assert.equal(newer.capacity, 128000000000);
+  assert.equal(newer.free, 2300000000);
+  assert.equal(newer.fileCount, 611204);
+  assert.equal(
+    newer.deposits.reduce((n, d) => n + d.files, 0),
+    556775,
+  );
+  assert.equal(newer.unexplained, 0);
+  assert.equal(rows.at(-1), newer.fileCount);
+  assert.equal(
+    newer.deposits.reduce((s, d) => s + d.bytes, 0),
+    125700000000,
+  );
+  const first = finding(newer);
+  assert.deepEqual(first?.reason, { kind: 'copies', count: 683 });
+  assert.equal(first?.deposit.id, 'airpods-firmware');
+  assert.equal(first?.deposit.files, 18891);
+  assert.equal(first?.deposit.bytes, 12800000000);
+  assert.equal(first?.deposit.remedy, 'airpods-forget');
+  assert.equal(first?.deposit.largest.length, 8);
+  assert.deepEqual(first?.deposit.months, [{ month: 2026 * 12 + 11, bytes: 12800000000 }]);
+  assert.equal(newer.deposits.find((d) => d.title.includes('Google Photos'))?.copies, 11);
+  assert.deepEqual(
+    new Set(compare(older, newer).map((c) => c.kind)),
+    new Set(['arrived', 'left', 'grew', 'shrank']),
+  );
+});
+
+test('Wrong files and truncated listings never produce a partial account', async () => {
+  await assert.rejects(read(new Blob(['not a snapshot'])), /FilesystemMeta/);
+  await assert.rejects(read(new Blob([listing([]).slice(0, -5)])), /Incomplete/);
+  await assert.rejects(read(new Blob([listing([]).replace('Size-On-Disk', 'Unknown')])), /Size-On-Disk/);
+  await assert.rejects(
+    read(tar({ 'partial.fslisting': encode(listing([row(4096, 0, '/file')])) }).slice(0, 600)),
+    /ended early/,
+  );
+});
+
+test('Accessory folders must repeat the payload before the AirPods remedy applies', async () => {
+  const root = '/private/var/db/accessoryupdater/uarpd/assets/';
+  const phone = await read(
+    new Blob([
+      listing([
+        row(18000000, 0, `${root}a/repeated.uarp`),
+        row(24000, 0, `${root}a/metadata`),
+        row(18000000, 0, `${root}b/repeated.uarp`),
+        row(11000, 0, `${root}b/additional`),
+        row(18000000, 0, `${root}c/unrelated.uarp`),
+        row(1000, 0, `${root}d/repeated.uarp`),
+      ]),
+    ]),
+  );
+  const firmware = phone.deposits.find((d) => d.remedy === 'airpods-forget');
+  assert.equal(firmware?.copies, 2);
+  assert.equal(firmware?.bytes, 36035000);
+  assert.equal(phone.deposits.find((d) => d.id === 'accessory-updates')?.bytes, 18001000);
+});
