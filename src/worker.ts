@@ -1,25 +1,32 @@
+import { type Cloth, weave } from './cloth/weave.ts';
 import type { Phone } from './core/phone.ts';
 import { type Progress, readSnapshot } from './core/read.ts';
-import { type Sample, sampleSnapshot } from './demo/sample.ts';
 
 export type ResponseMessage =
   | { type: 'progress'; progress: Progress }
-  | { type: 'success'; phone: Phone }
+  | { type: 'success'; phone: Phone; cloth: Cloth }
   | { type: 'error'; message: string };
 
 function send(message: ResponseMessage) {
   postMessage(message);
 }
 
-self.onmessage = async ({ data }: MessageEvent<Blob | Sample>) => {
+self.onmessage = async ({ data }: MessageEvent<Blob | Phone>) => {
   try {
-    const blob = typeof data === 'string' ? sampleSnapshot(data) : data;
-    const phone = await readSnapshot(blob, (progress) => send({ type: 'progress', progress }));
-    send({ type: 'success', phone });
+    const phone =
+      data instanceof Blob
+        ? await readSnapshot(data, (progress) => send({ type: 'progress', progress }))
+        : data;
+    send({ type: 'success', phone, cloth: weave(phone) });
   } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    const incomplete =
+      /incomplete|missing|ended early|decompress|invalid compressed|unexpected end/i.test(message);
     send({
       type: 'error',
-      message: error instanceof Error ? error.message : 'Could not read the snapshot.',
+      message: incomplete
+        ? 'This file ended early or is missing part of the snapshot. Save a fresh copy from Files and try again.'
+        : 'This file could not be read. Choose a complete FilesystemMeta .tgz, .tar, .zip or .fslisting file.',
     });
   }
 };

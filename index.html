@@ -1,25 +1,37 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loose Ends</title>
-  <style>
-    body { font: 1rem system-ui; max-width: 60rem; margin: 2rem auto; padding: 0 1rem }
-    label { display: block; padding: 1rem; border: 1px dashed currentColor; margin-bottom: 1rem }
-    input { display: block; margin-top: 1rem; max-width: 100% }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffe94d">
+  <meta name="referrer" content="no-referrer">
+  <title>Loose Ends · iPhone storage</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body>
-  <h1>Loose Ends</h1>
-  <label>Drop a FilesystemMeta snapshot here or choose a file. It stays on this device.
-    <input type="file" accept=".tgz,.tar,.gz,.zip,.fslisting">
-  </label>
-  <button id="newer">Try the sample</button>
-  <button id="older">Try 23 December</button>
-  <p role="status"></p>
-  <pre></pre>
+  <canvas id="cloth" aria-hidden="true"></canvas>
+  <div id="tapes" aria-hidden="true"></div>
+  <header id="top">
+    <h1>Loose Ends</h1>
+    <p class="free"><span id="free"></span><span class="unit">GB free</span></p>
+    <p class="of"><span id="phone"></span>, <span id="percent"></span>% full. <span id="scale"></span>. The hole is the space left on the phone.</p>
+  </header>
+  <main id="label">
+    <div id="views" class="views" role="group" aria-label="Arrange the wool">
+      <button id="kind">By kind</button><button id="date">By date</button>
+      <button id="list">List</button><button id="since" hidden></button>
+    </div>
+    <div id="mini" class="mini"></div>
+    <div id="paper">
+      <h2 id="heading" tabindex="-1"><span id="big"></span><span id="title">Knitting the example…</span></h2>
+      <p id="facts"></p><p id="fate"></p>
+      <div id="body"></div>
+    </div>
+    <div class="acts" id="actions"></div>
+  </main>
+  <div id="status" class="sr" role="status"></div>
+  <input type="file" id="file" hidden>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

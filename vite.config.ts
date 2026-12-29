@@ -4,9 +4,21 @@ import { summarize } from './src/core/summary.ts';
 import { sampleSnapshot } from './src/demo/sample.ts';
 
 export default defineConfig({
+  // Combining font-stretch percentages into the font shorthand drops Instrument Sans in Chromium.
+  build: { cssMinify: false },
   plugins: [
     {
       name: 'example-phone',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, ctx) {
+          if (ctx.bundle)
+            return html.replace(
+              '<head>',
+              `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">`,
+            );
+        },
+      },
       resolveId(id) {
         if (id === 'virtual:example') return '\0example';
       },

@@ -262,7 +262,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
     if (!scene.byDate && scene.morph < 0.3)
       for (const t of tails)
         if (!state[t.k].out && state[t.k].mode === 'rest')
-          add(t.yarn, cloth.yarn[t.k], r * 1.45, 0, 0.5, 0.2);
+          add(t.yarn, parts[t.k].stitches < 10 ? '#e3177a' : cloth.yarn[t.k], r * 1.45, 0, 0.5, 0.2);
     for (const s of strands) add(s.yarn, cloth.yarn[s.k], r, s.flow, 1.15, 0.06);
     if (tug.on && scene.grab) add(tug.yarn, '#a06a80', r * 1.4, 0, 0.12, 0.1);
     ropes.count = row;
