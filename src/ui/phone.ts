@@ -12,16 +12,19 @@ import { act, type Label, labelFor } from './label.ts';
 import { sampler } from './list.ts';
 import { needle, type Place } from './needle.ts';
 import { guide, leaflet, steps } from './pattern.ts';
+import { picture } from './picture.ts';
 import type { Reading } from './reading.ts';
 import { recovered, sceneFor } from './scene.ts';
-import { picture, share, swatchSheet } from './share.ts';
+import { share } from './share.ts';
 import { since } from './since.ts';
 import { animate } from './stage.ts';
 import { makeStrands } from './strands.ts';
-import { monthWords, tapes } from './time.ts';
+import { swatchSheet } from './swatches.ts';
+import { months, tapes } from './time.ts';
 
 function amountOf(bytes: number) {
-  return bytes >= 5e7 ? { big: gb(bytes), unit: 'GB' } : { big: undefined, unit: size(bytes) };
+  if (bytes >= 100e6) return { big: gb(bytes), unit: 'GB' };
+  return { big: undefined, unit: bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : size(bytes) };
 }
 
 const rehearsal = 'That was a rehearsal. Nothing on the phone has changed.';
@@ -36,12 +39,13 @@ export function display(
 ) {
   const lifetime = new AbortController(),
     { signal } = lifetime;
-  const scene = sceneFor(cloth, canvas, byId('label'));
+  const scene = sceneFor(cloth, canvas, gl, byId('label'));
   scene.reading = reading;
   const { parts, loose, state, calm } = scene;
   const camera = makeCamera(scene),
     wool = makeStrands(scene, camera);
   const marks = tapes(scene, camera, byId('tapes'));
+  const datePanel = months(scene, speak);
   const nav = needle(go);
   const show = labelFor(scene.label, nav.el, calm);
   const touch = hands(
@@ -54,7 +58,7 @@ export function display(
     },
     signal,
   );
-  const stage = animate(scene, gl, camera, wool, touch, update, signal);
+  const stage = animate(scene, camera, wool, touch, update, signal);
   const name = phone.model || 'iPhone',
     scale = units(phone.capacity);
   const tag = `${example ? 'Example' : 'Your'} ${name}. One row is ${scale}.`;
@@ -76,7 +80,7 @@ export function display(
   const back = act('Back to the cloth', close, 'do');
   const sharePanel = share(
     !example,
-    (shape, names) => capture(() => picture(scene, gl, phone, shape, !example, names)),
+    (shape, names) => capture(() => picture(scene, phone, shape, !example, names)),
     close,
     speak,
   );
@@ -87,11 +91,12 @@ export function display(
     ),
   );
   function capture<T>(draw: () => T) {
+    const { canvas } = scene.renderer;
     const { width, height } = canvas;
     try {
       return draw();
     } finally {
-      gl.load(cloth);
+      scene.renderer.load(cloth);
       canvas.width = width;
       canvas.height = height;
       stage.refreshLight();
@@ -162,7 +167,9 @@ export function display(
       return {
         ...first,
         key: 'home',
-        facts: first.facts + (gl.flat ? ' This browser cannot draw wool, so you see the chart.' : ''),
+        facts:
+          first.facts +
+          (scene.renderer.flat ? ' This browser cannot draw wool, so you see the chart.' : ''),
         acts: example ? [main, read] : f < 0 ? [main, read] : [main, { ...make, kind: 'cut' }],
       };
     }
@@ -298,7 +305,7 @@ export function display(
         big: gb(bytes),
         title: `GB in ${count} ${count === 1 ? 'piece' : 'pieces'}`,
         more: () => {
-          swatches ??= capture(() => swatchSheet(scene, gl));
+          swatches ??= capture(() => swatchSheet(scene));
           return [
             sampler(parts, swatches, (k) => go('kind', k)),
             h(
@@ -306,13 +313,13 @@ export function display(
               null,
               h('button.find', { onclick: openGuide }, read.label),
               h('button.find', { onclick: make.run }, make.label),
-              saved() ? forgetAction() : null,
+              saved().length ? forgetAction() : null,
             ),
           ];
         },
       };
     }
-    if (place === 'date') return { key: 'date', ...monthWords(scene) };
+    if (place === 'date') return datePanel();
     if (place === 'since' && comparison) {
       const { came, left, older, ledger } = comparison;
       return {
@@ -483,6 +490,7 @@ export function display(
         if (panel || scene.guide || problem) close();
         else go('kind');
       }
+      if (e.target instanceof HTMLInputElement) return;
       if (scene.byDate && !panel && !scene.guide && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
         const index = cloth.calendar.findIndex((b) => b.month === scene.monthAt);
         const band = cloth.calendar[index + (e.key === 'ArrowDown' ? 1 : -1)];
@@ -504,9 +512,17 @@ export function display(
     }
   });
   return {
+    redraw(renderer: Renderer) {
+      scene.renderer = renderer;
+      swatches = undefined;
+      stage.load();
+      stage.refreshLight();
+      if (!renderer.flat) speak();
+      camera.layout();
+    },
     begin(r: Reading, cancel: () => void, ready: () => void) {
       removeGuide();
-      gl.load(cloth);
+      scene.renderer.load(cloth);
       scene.reading = r;
       swap = ready;
       stop = cancel;
@@ -515,7 +531,7 @@ export function display(
       scene.morph = 0;
     },
     failed(kind: string, file: string, entries: number) {
-      const words: Record<string, [string, string]> = {
+      const words: Record<string, [string, NonNullable<Label['facts']>]> = {
         wrong: [
           'This is not the storage list',
           `You chose "${file}". Look for a name that starts with FilesystemMeta.`,
@@ -525,6 +541,16 @@ export function display(
           `We read ${entries.toLocaleString('en-US')} ${entries === 1 ? 'entry' : 'entries'} before the file stopped. Save it to Files again and wait until it is all there.`,
         ],
         several: ['There are several snapshots in there', 'Choose one at a time.'],
+        version: [
+          'We cannot read this version yet',
+          h(
+            'span',
+            null,
+            'This is the right file. It is written in a way this page does not know. ',
+            link('Tell us on GitHub', `${repo}/issues`),
+            '. Do not attach the file. It lists names.',
+          ),
+        ],
         reader: ['Could not start the reader', 'Reload this page and try again.'],
       };
       const [title, facts] = words[kind] ?? words.wrong;

@@ -1,4 +1,5 @@
 import { MAX_PARTS } from '../cloth/pieces.ts';
+import type { Renderer } from '../cloth/render.ts';
 import type { Cloth } from '../cloth/weave.ts';
 import { sheet } from '../cloth/wool.ts';
 import type { Reading } from './reading.ts';
@@ -21,7 +22,12 @@ type Mode = 'rest' | 'held' | 'running' | 'back' | 'out';
 export const STEP = 1 / 120,
   MAX_FALL = 262;
 export type Scene = ReturnType<typeof sceneFor>;
-export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLElement) {
+export function sceneFor(
+  cloth: Cloth,
+  canvas: HTMLCanvasElement,
+  renderer: Renderer,
+  label: HTMLElement,
+) {
   const { parts, free } = cloth;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const loose = parts.map((_, k) => k).filter((k) => parts[k].fate === 'pour' && parts[k].stitches > 0);
@@ -65,6 +71,7 @@ export function sceneFor(cloth: Cloth, canvas: HTMLCanvasElement, label: HTMLEle
 
   return {
     canvas,
+    renderer,
     label,
     labelHeight: 0,
 

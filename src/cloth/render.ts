@@ -42,6 +42,7 @@ export interface Frame {
 }
 export type Fabric = Pick<Cloth, 'stitches' | 'knots' | 'bobbles' | 'last'>;
 export interface Renderer {
+  canvas: HTMLCanvasElement;
   flat: boolean;
   load: (cloth: Fabric) => void;
   draw: (frame: Frame) => void;
@@ -85,46 +86,13 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
   });
   if (!context) return null;
   const gl = context;
-
-  const build = ([vs, fs]: string[], defs: string) => {
-    const p = gl.createProgram();
-    for (const [kind, src] of [
-      [gl.VERTEX_SHADER, vs],
-      [gl.FRAGMENT_SHADER, fs],
-    ] as const) {
-      const s = gl.createShader(kind);
-      if (!s) throw new Error('WebGL shader unavailable');
-      gl.shaderSource(s, src.replace('#version 300 es', `#version 300 es\n${defs}`));
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(s) ?? 'Shader error');
-      gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(p) ?? 'Program error');
-    const at: Uniforms = {};
-    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-      const u = gl.getActiveUniform(p, i);
-      if (u) at[u.name.replace('[0]', '')] = gl.getUniformLocation(p, u.name);
-    }
-    return { p, at };
-  };
-  const prog = {
-    stitch: build(SHADERS.stitch, ''),
-    stitchShadow: build(SHADERS.stitchShadow, ''),
-    hair: build(SHADERS.hair, ''),
-    knot: build(SHADERS.knot, ''),
-    knotShadow: build(SHADERS.knot, '#define SHADOW'),
-    bobble: build(SHADERS.knot, '#define BOBBLE'),
-    bobbleShadow: build(SHADERS.knot, '#define BOBBLE\n#define SHADOW'),
-    rope: build(SHADERS.rope, ''),
-    ropeShadow: build(SHADERS.rope, '#define SHADOW'),
-    ball: build(SHADERS.ball, ''),
-    ground: build(SHADERS.ground, ''),
-    veil: build(SHADERS.veil, ''),
-    metal: build(SHADERS.metal, ''),
-  };
+  let prog: ReturnType<typeof programs>;
+  try {
+    prog = programs(gl);
+  } catch {
+    // A driver can offer WebGL 2 but reject a shader at compile or link time.
+    return null;
+  }
 
   const buffer = (data: BufferSource, target: number = gl.ARRAY_BUFFER) => {
     const b = gl.createBuffer();
@@ -473,5 +441,47 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     rope(use(prog.rope), m.rope);
     gl.bindVertexArray(null);
   }
-  return { draw, load, flat: false };
+  return { canvas, draw, load, flat: false };
+}
+
+function programs(gl: WebGL2RenderingContext) {
+  const build = ([vs, fs]: string[], defs: string) => {
+    const p = gl.createProgram();
+    for (const [kind, src] of [
+      [gl.VERTEX_SHADER, vs],
+      [gl.FRAGMENT_SHADER, fs],
+    ] as const) {
+      const s = gl.createShader(kind);
+      if (!s) throw new Error('WebGL shader unavailable');
+      gl.shaderSource(s, src.replace('#version 300 es', `#version 300 es\n${defs}`));
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s) ?? 'Shader error');
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(p) ?? 'Program error');
+    const at: Uniforms = {};
+    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+      const u = gl.getActiveUniform(p, i);
+      if (u) at[u.name.replace('[0]', '')] = gl.getUniformLocation(p, u.name);
+    }
+    return { p, at };
+  };
+  return {
+    stitch: build(SHADERS.stitch, ''),
+    stitchShadow: build(SHADERS.stitchShadow, ''),
+    hair: build(SHADERS.hair, ''),
+    knot: build(SHADERS.knot, ''),
+    knotShadow: build(SHADERS.knot, '#define SHADOW'),
+    bobble: build(SHADERS.knot, '#define BOBBLE'),
+    bobbleShadow: build(SHADERS.knot, '#define BOBBLE\n#define SHADOW'),
+    rope: build(SHADERS.rope, ''),
+    ropeShadow: build(SHADERS.rope, '#define SHADOW'),
+    ball: build(SHADERS.ball, ''),
+    ground: build(SHADERS.ground, ''),
+    veil: build(SHADERS.veil, ''),
+    metal: build(SHADERS.metal, ''),
+  };
 }

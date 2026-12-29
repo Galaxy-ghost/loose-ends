@@ -2,7 +2,7 @@ import type { Piece } from '../cloth/pieces.ts';
 import { dateTrick, type Proof, remedies } from '../copy/remedies.ts';
 import type { Remedy } from '../core/phone.ts';
 import { h, link, printed, repo } from './dom.ts';
-// Word for word from copy/guide.md.
+
 export const guide = {
   lead: 'Your iPhone can list every file it holds. Apple built the tool, it is free, and it is already on your phone.',
   phone: [
@@ -232,7 +232,7 @@ export function leaflet(onChoose: () => void, onClose: () => void) {
         h(
           'p',
           null,
-          'This browser can keep a summary without paths for your next comparison. You can forget it in List.',
+          'This browser can keep two summaries without paths for comparison. You can forget both in List.',
         ),
         h('h3', null, 'About the sizes'),
         h('p', null, g.sizes),

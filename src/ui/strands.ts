@@ -18,12 +18,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
     turn: new Float32Array(MAX_PARTS),
     of: [] as number[],
   };
-  const ropes = {
-    nodes: new Float32Array(ROPE_NODES * ROPE_ROWS * 4),
-    info: new Float32Array(ROPE_ROWS * 4),
-    color: new Float32Array(ROPE_ROWS * 4),
-    count: 0,
-  };
+  const ropes = ropeBuffer();
 
   function strandFor(k: number) {
     let s = strands.find((x) => x.k === k);
@@ -303,23 +298,8 @@ export function makeStrands(scene: Scene, camera: Camera) {
 
   function packRopes() {
     ropes.info.fill(0);
-    let row = 0;
-    const add = (
-      y: Pick<ReturnType<typeof yarn>, 'p' | 'n' | 'measure'>,
-      wool: string,
-      r: number,
-      flow: number,
-      crimp: number,
-      pale: number,
-    ) => {
-      if (row >= ROPE_ROWS) return;
-      y.p.forEach((a, i) => {
-        ropes.nodes.set([a[0], a[1], a[2], 0], (row * ROPE_NODES + i) * 4);
-      });
-      ropes.info.set([y.n, r, y.measure(), flow], row * 4);
-      ropes.color.set([...linear(wool).map((v) => v + (1 - v) * pale), crimp], row * 4);
-      row++;
-    };
+    ropes.count = 0;
+    const { add } = ropes;
     const r = view.cell[0] * 0.25;
     if (
       scene.reading &&
@@ -335,7 +315,6 @@ export function makeStrands(scene: Scene, camera: Camera) {
           add(t.yarn, parts[t.k].stitches < 10 ? '#e3177a' : cloth.yarn[t.k], r * 1.45, 0, 0.5, 0.2);
     for (const s of strands) add(s.yarn, cloth.yarn[s.k], r, s.flow, 1.15, 0.06);
     if (tug.on && scene.grab) add(tug.yarn, '#a06a80', r * 1.4, 0, 0.12, 0.1);
-    ropes.count = row;
   }
 
   function reset() {
@@ -360,4 +339,33 @@ export function makeStrands(scene: Scene, camera: Camera) {
     knitBack,
     strandFor,
   };
+}
+
+export function ropeBuffer() {
+  const ropes = {
+    nodes: new Float32Array(ROPE_NODES * ROPE_ROWS * 4),
+    info: new Float32Array(ROPE_ROWS * 4),
+    color: new Float32Array(ROPE_ROWS * 4),
+    count: 0,
+    add,
+  };
+
+  function add(
+    y: Pick<ReturnType<typeof yarn>, 'p' | 'n' | 'measure'>,
+    wool: string,
+    r: number,
+    flow: number,
+    crimp: number,
+    pale: number,
+  ) {
+    const row = ropes.count;
+    if (row >= ROPE_ROWS) return;
+    y.p.forEach((a, i) => {
+      ropes.nodes.set([a[0], a[1], a[2], 0], (row * ROPE_NODES + i) * 4);
+    });
+    ropes.info.set([y.n, r, y.measure(), flow], row * 4);
+    ropes.color.set([...linear(wool).map((v) => v + (1 - v) * pale), crimp], row * 4);
+    ropes.count++;
+  }
+  return ropes;
 }

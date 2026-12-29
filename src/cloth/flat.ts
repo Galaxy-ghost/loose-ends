@@ -122,6 +122,7 @@ export function printedChart(
     }
   }
   return {
+    canvas,
     draw,
     flat: true,
     load: (c) => {

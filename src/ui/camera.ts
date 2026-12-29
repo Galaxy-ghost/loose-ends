@@ -3,7 +3,7 @@ import { mul } from '../cloth/render.ts';
 import type { Scene } from './scene.ts';
 export type Camera = ReturnType<typeof makeCamera>;
 export function makeCamera(scene: Scene) {
-  const { canvas, cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
+  const { cloth, lists, sheet, FREE, view, state, lean, calm } = scene;
   function place(gx: number, gy: number): [number, number] {
     let x = (gx - COLS / 2) * view.cell[0];
     const y = (ROWS / 2 - gy) * view.cell[1];
@@ -69,6 +69,7 @@ export function makeCamera(scene: Scene) {
     view.framed = view.w >= 860;
     view.dpr = Math.min(devicePixelRatio || 1, view.framed ? 2 : 2.25) * scene.quality;
 
+    const { canvas } = scene.renderer;
     canvas.width = Math.round(view.w * view.dpr);
     canvas.height = Math.round(view.h * view.dpr);
     if (view.framed) {
@@ -161,54 +162,7 @@ export function makeCamera(scene: Scene) {
     }
     view.shift += (view.shiftTo - view.shift) * e;
     view.zoom += (view.zoomTo - view.zoom) * e;
-    const D = 1700,
-      n = D - 700,
-      f = D + 700;
-    const P = new Float32Array([
-      (2 * D) / view.w,
-      0,
-      0,
-      0,
-      0,
-      (2 * D) / view.h,
-      0,
-      0,
-      0,
-      0,
-      -(f + n) / (f - n),
-      -1,
-      0,
-      0,
-      (-2 * f * n) / (f - n),
-      0,
-    ]);
-    const [cx, sx, cy, sy] = [
-        Math.cos(view.turn[0]),
-        Math.sin(view.turn[0]),
-        Math.cos(view.turn[1]),
-        Math.sin(view.turn[1]),
-      ],
-      z = view.zoom;
-    const T = new Float32Array([
-      1,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-      view.origin[0] + view.shift,
-      view.origin[1],
-      -D,
-      1,
-    ]);
-    const X = new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]),
-      Y = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+    const z = view.zoom;
     const S = new Float32Array([
       z,
       0,
@@ -227,8 +181,50 @@ export function makeCamera(scene: Scene) {
       0,
       1,
     ]);
-    view.mvp = mul(P, mul(T, mul(X, mul(Y, S))));
+    view.mvp = perspective(view, 700, [view.origin[0] + view.shift, view.origin[1]], view.turn, 0, S);
   }
 
   return { place, project, unproject, stitchAt, cellUnder, whatIsAt, camera, layout, aim };
+}
+
+export function perspective(
+  view: { w: number; h: number },
+  depth: number,
+  [x, y]: number[],
+  [pitch, yaw]: number[],
+  roll: number,
+  scale: Float32Array | null,
+) {
+  const D = 1700,
+    n = D - depth,
+    f = D + depth;
+  const P = new Float32Array([
+    (2 * D) / view.w,
+    0,
+    0,
+    0,
+    0,
+    (2 * D) / view.h,
+    0,
+    0,
+    0,
+    0,
+    -(f + n) / (f - n),
+    -1,
+    0,
+    0,
+    (-2 * f * n) / (f - n),
+    0,
+  ]);
+
+  const cx = Math.cos(pitch),
+    sx = Math.sin(pitch),
+    cy = Math.cos(yaw),
+    sy = Math.sin(yaw),
+    cz = Math.cos(roll),
+    sz = Math.sin(roll);
+  const T = new Float32Array([cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, x, y, -D, 1]);
+  const X = new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]),
+    Y = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+  return mul(P, mul(T, mul(X, scale ? mul(Y, scale) : Y)));
 }

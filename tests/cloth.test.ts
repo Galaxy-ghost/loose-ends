@@ -5,6 +5,7 @@ import { pattern } from '../src/cloth/patterns.ts';
 import { CELLS, MAX_PARTS } from '../src/cloth/pieces.ts';
 import { weave } from '../src/cloth/weave.ts';
 import { readSnapshot } from '../src/core/read.ts';
+import { maskWool } from '../src/ui/picture.ts';
 
 function snapshot(rows: string[], free: number) {
   return readSnapshot(
@@ -118,4 +119,18 @@ test('Tiny streaming fragments never inherit the update and erase steps of anoth
     music?.members.map((d) => d.remedy),
     [null],
   );
+});
+
+test('Canvas noise leaves the background transparent under the knitted number', () => {
+  const phone = new Uint8ClampedArray([198, 120, 42, 255]);
+  for (let r = -4; r <= 4; r++)
+    for (let g = -4; g <= 4; g++)
+      for (let b = -4; b <= 4; b++) {
+        const background = new Uint8ClampedArray([198 + r, 120 + g, 42 + b, 255]);
+        maskWool(background, phone);
+        assert.equal(background[3], 0);
+      }
+  const wool = new Uint8ClampedArray([240, 58, 31, 255]);
+  maskWool(wool, phone);
+  assert.equal(wool[3], 255);
 });

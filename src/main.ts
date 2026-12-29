@@ -24,11 +24,22 @@ function problem(title: string, facts: string) {
 }
 
 async function start() {
+  const label = byId('label');
+  label.classList.remove('starting');
+  if (typeof DecompressionStream !== 'function') return;
+  label.replaceChildren();
+  byId('top').hidden = false;
   const canvas = byId('cloth'),
     input = byId('file');
   if (!(canvas instanceof HTMLCanvasElement) || !(input instanceof HTMLInputElement)) return;
   const colors = { ground: '#ffe94d', lamp: '#fff7ae' };
-  const gl = create(canvas, colors) ?? printedChart(canvas, colors);
+  // A canvas that has acquired WebGL cannot also take a 2D context.
+  const chart = h('canvas', { id: 'chart', 'aria-hidden': 'true' });
+  canvas.after(chart);
+  const notice = h('p', { id: 'notice', role: 'status' });
+  chart.after(notice);
+  let gl = create(canvas, colors) ?? printedChart(chart, colors);
+  chart.hidden = !gl.flat;
   const sound = byId('sound');
   brand(byId('brand'), matchMedia('(prefers-reduced-motion: reduce)'));
   sound.onclick = () => {
@@ -37,27 +48,29 @@ async function start() {
     sound.textContent = on ? 'Sound on' : 'Sound off';
     sound.setAttribute('aria-pressed', String(on));
   };
-  let view: ReturnType<typeof display> | undefined,
-    lost = false;
+  let view: ReturnType<typeof display> | undefined;
   let task = new AbortController();
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    lost = true;
-    task.abort();
-    view?.dispose();
-    problem(
-      'The wool slipped off the needles',
-      'The browser took the picture away. Reload, then choose your file again.',
-    );
+    notice.textContent = 'The picture went away. Here is the chart.';
+    gl = printedChart(chart, colors);
+    chart.hidden = false;
+    view?.redraw(gl);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    const restored = create(canvas, colors);
+    if (!restored) return;
+    gl = restored;
+    view?.redraw(gl);
+    chart.hidden = true;
+    chart.width = chart.height = 0;
+    notice.textContent = '';
   });
   const pick = () => input.click();
-  const initial = await analyze(example.phone, () => {}, task.signal).catch((error) => {
-    if (!lost) throw error;
-  });
-  if (!initial) return;
+  const initial = await analyze(example.phone, () => {}, task.signal);
   view = display(canvas, gl, initial, true, example.older, pick, null);
   const take = async (file: File) => {
-    if (!view || lost) return;
+    if (!view) return;
     task.abort();
     task = new AbortController();
     const { signal } = task,
