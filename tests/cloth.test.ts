@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { pattern } from '../src/cloth/patterns.ts';
+import { CELLS, MAX_PARTS } from '../src/cloth/pieces.ts';
+import { weave } from '../src/cloth/weave.ts';
+import { readSnapshot } from '../src/core/read.ts';
+
+function snapshot(rows: string[], free: number) {
+  return readSnapshot(
+    new Blob([
+      [
+        'Version: 27',
+        'Total: 126824997119',
+        `Free: ${free}`,
+        'Size-On-Disk\tmtime\tPath',
+        '<BEGIN>',
+        ...rows,
+        '<END>',
+      ].join('\n'),
+    ]),
+    () => {},
+  );
+}
+test('Odd capacities and shared bytes leave exactly the reported hole, even without an iOS volume', async () => {
+  const phone = await snapshot(
+    [
+      '25000000000\t1798320000\t/var/mobile/Media/DCIM/a',
+      '125000000000\t1798320000\t/var/mobile/Library/SMS/Attachments/a',
+    ],
+    2191340593,
+  );
+  const c = weave(phone);
+  assert.equal(c.lists[c.free].length, Math.round((CELLS * phone.free) / phone.capacity));
+  assert.equal(new Set(c.lists.flat()).size, CELLS);
+  assert.equal(c.calendar.length, 1);
+  assert.equal(c.calendar[0].month, 2026 * 12 + 11);
+  assert.equal(c.stitches.length, c.calendar[0].stitches);
+  for (const [k, p] of c.parts.entries()) assert.equal(c.lists[k].length, p.stitches);
+  assert.equal(c.parts[c.finding].id, 'messages');
+});
+test('Many deposits keep their bytes and owners in at most 24 pieces, including the hem and unexplained wool', async () => {
+  const phone = await snapshot(
+    [
+      '8100000000\t1798320000\t/System/foo',
+      ...Array.from(
+        { length: 90 },
+        (_, i) => `1000000000\t1798320000\t/var/mobile/Library/Group${i}/item`,
+      ),
+    ],
+    15000000000,
+  );
+  const c = weave(phone);
+  assert.equal(c.parts.length, MAX_PARTS);
+  assert.equal(c.parts.flatMap((p) => p.members).length, phone.deposits.length);
+  assert.equal(c.parts[c.owner[CELLS - 1]].id, 'ios');
+  assert.equal(c.parts.find((p) => p.id === 'unexplained')?.bytes, phone.unexplained);
+  assert.deepEqual(
+    c.lists.map((l) => l.length),
+    c.parts.map((p) => p.stitches),
+  );
+});
+test('The same app wears the same wool whatever else is on the phone', () => {
+  const wool = () => pattern({ id: 'applications:org.example.quill:cache', fate: 'pour' });
+  const swatch = () => Array.from({ length: 100 }, (_, i) => wool().knit?.(i % 10, Math.floor(i / 10)));
+  const before = swatch();
+  pattern({ id: 'other', fate: 'keep' });
+  assert.deepEqual(before, swatch());
+  assert.ok(before.some(Boolean));
+  assert.equal(wool().base, wool().base);
+});
