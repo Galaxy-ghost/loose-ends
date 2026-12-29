@@ -8,7 +8,7 @@ export interface Label {
   key: string;
   title: string;
   big?: string;
-  facts?: string;
+  facts?: string | HTMLElement;
   size?: 'rest' | 'steps' | 'peek' | 'tall' | 'reading';
   more?: () => (HTMLElement | null)[];
   acts?: ReturnType<typeof act>[];
@@ -44,7 +44,7 @@ export function labelFor(el: HTMLElement, needle: HTMLElement, calm: MediaQueryL
     }
     if (tag.textContent !== tape) tag.textContent = tape;
     if (last?.title !== v.title) title.textContent = v.title;
-    if (last?.facts !== v.facts) facts.textContent = v.facts ?? '';
+    if (last?.facts !== v.facts) facts.replaceChildren(v.facts ?? '');
     if (changed) {
       more.replaceChildren(...(v.more?.() ?? []).filter((e): e is HTMLElement => !!e));
       body.scrollTop = 0;
@@ -79,7 +79,7 @@ export function labelFor(el: HTMLElement, needle: HTMLElement, calm: MediaQueryL
     if (focus && !el.contains(document.activeElement)) heading.focus({ preventScroll: true });
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      spoken.textContent = [v.big, v.title, v.facts].filter(Boolean).join(' ');
+      spoken.textContent = [v.big, v.title, facts.textContent].filter(Boolean).join(' ');
     }, 500);
     return height;
   }

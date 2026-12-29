@@ -21,7 +21,8 @@ import { makeStrands } from './strands.ts';
 import { monthWords, tapes } from './time.ts';
 
 function amountOf(bytes: number) {
-  return bytes >= 5e7 ? { big: gb(bytes), unit: 'GB' } : { big: undefined, unit: size(bytes) };
+  if (bytes >= 100e6) return { big: gb(bytes), unit: 'GB' };
+  return { big: undefined, unit: bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : size(bytes) };
 }
 
 const rehearsal = 'That was a rehearsal. Nothing on the phone has changed.';
@@ -515,7 +516,7 @@ export function display(
       scene.morph = 0;
     },
     failed(kind: string, file: string, entries: number) {
-      const words: Record<string, [string, string]> = {
+      const words: Record<string, [string, NonNullable<Label['facts']>]> = {
         wrong: [
           'This is not the storage list',
           `You chose "${file}". Look for a name that starts with FilesystemMeta.`,
@@ -525,6 +526,16 @@ export function display(
           `We read ${entries.toLocaleString('en-US')} ${entries === 1 ? 'entry' : 'entries'} before the file stopped. Save it to Files again and wait until it is all there.`,
         ],
         several: ['There are several snapshots in there', 'Choose one at a time.'],
+        version: [
+          'We cannot read this version yet',
+          h(
+            'span',
+            null,
+            'This is the right file. It is written in a way this page does not know. ',
+            link('Tell us on GitHub', `${repo}/issues`),
+            '. Do not attach the file. It lists names.',
+          ),
+        ],
         reader: ['Could not start the reader', 'Reload this page and try again.'],
       };
       const [title, facts] = words[kind] ?? words.wrong;
