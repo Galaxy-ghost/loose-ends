@@ -34,7 +34,7 @@ export async function readListing(
     flags = -1;
   let started = false,
     ended = false;
-  await readLines(chunks, (line) => {
+  function visit(line: string) {
     if (!started) {
       if (line.startsWith('Total:')) capacity = Number(line.slice(6).trim());
       else if (line.startsWith('Used:')) used = Number(line.slice(5).trim());
@@ -77,8 +77,12 @@ export async function readListing(
     bytes += disk;
     rows++;
     if (rows % 8192 === 0) progress(rows);
-  });
+  }
+  try {
+    await readLines(chunks, visit);
+  } finally {
+    progress(rows);
+  }
   if (!ended) throw new Error(`Incomplete filesystem listing in ${name}.`);
-  progress(rows);
   return { name, rows, bytes, capacity, used, free };
 }

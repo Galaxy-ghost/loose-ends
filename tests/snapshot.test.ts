@@ -216,7 +216,15 @@ test('Firmware listed through a second mount counts once, as the volume reports 
 
 test('Wrong files and truncated listings never produce a partial account', async () => {
   await assert.rejects(read(new Blob(['not a snapshot'])), /FilesystemMeta/);
-  await assert.rejects(read(new Blob([listing([]).slice(0, -5)])), /Incomplete/);
+  const incomplete = new Blob([listing([row(4096, 0, '/complete')]).slice(0, -5)]);
+  let rows = 0;
+  await assert.rejects(
+    readSnapshot(incomplete, (p) => {
+      rows = p.rows;
+    }),
+    /Incomplete/,
+  );
+  assert.equal(rows, 1);
   await assert.rejects(read(new Blob([listing([]).replace('Size-On-Disk', 'Unknown')])), /Size-On-Disk/);
   await assert.rejects(
     read(tar({ 'partial.fslisting': encode(listing([row(4096, 0, '/file')])) }).slice(0, 600)),
