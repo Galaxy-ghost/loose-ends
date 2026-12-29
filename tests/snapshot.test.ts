@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
+import { BlobReader, BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
 import { buildBinaryPlist } from 'rork-plist';
 import { pieces } from '../src/cloth/pieces.ts';
 import { remedies } from '../src/copy/remedies.ts';
@@ -29,6 +29,8 @@ const listing = (rows: string[]) =>
   ].join('\r\n');
 const row = (size: number, flags: number, path: string) =>
   [33188, 501, 501, 0, 1798320000, 0, 999, 0, '-', size, 0, flags, path].join('\t');
+const gzip = (file: Blob) =>
+  new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
 const encode = (text: string) => new TextEncoder().encode(text);
 
 test('A single listing keeps unknown folders, excess bytes and separate purgeable bytes', async () => {
@@ -99,8 +101,6 @@ test('ZIP without metadata uses one volume reading and late app clues, even afte
 });
 
 test('Double gzip with binary metadata ignores an unreadable space attribution report', async () => {
-  const gzip = (file: Blob) =>
-    new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const snapshot = tar({
     'one.fslisting': encode(
       listing([row(3200000000, 0, '/private/var/mobile/Library/PosterBoard/picture')]),
@@ -201,20 +201,22 @@ test('Firmware listed through a second mount counts once, as the volume reports 
 });
 
 test('Wrong files and truncated listings never produce a partial account', async () => {
-  await assert.rejects(read(new Blob(['not a snapshot'])), /FilesystemMeta/);
+  await assert.rejects(read(new Blob(['not a snapshot'])), { code: 'wrong' });
   const incomplete = new Blob([listing([row(4096, 0, '/complete')]).slice(0, -5)]);
   let rows = 0;
   await assert.rejects(
     readSnapshot(incomplete, (p) => {
       rows = p.rows;
     }),
-    /Incomplete/,
+    { code: 'broken' },
   );
   assert.equal(rows, 1);
-  await assert.rejects(read(new Blob([listing([]).replace('Size-On-Disk', 'Unknown')])), /Size-On-Disk/);
+  await assert.rejects(read(new Blob([listing([]).replace('Size-On-Disk', 'Unknown')])), {
+    code: 'version',
+  });
   await assert.rejects(
     read(tar({ 'partial.fslisting': encode(listing([row(4096, 0, '/file')])) }).slice(0, 600)),
-    /ended early/,
+    { code: 'broken' },
   );
 });
 
@@ -357,4 +359,44 @@ test('Discarded caches have no confirmed update fix, unlike the reports for icon
   assert.equal(icons.remedy, 'update-ios');
   assert.equal(remedies[icons.remedy].proof, 'several');
   assert.equal(pieces(phone).filter((p) => p.fate === 'stuck').length, 2);
+});
+
+test('Truncated and corrupt gzip streams fail as broken, even after the listing ends', async () => {
+  const data = await gzip(tar({ 'a.fslisting': encode(listing([row(10, 0, '/System/file')])) }));
+  const damaged = new Uint8Array(await data.arrayBuffer());
+  damaged[damaged.length - 8] ^= 1;
+  for (const file of [data.slice(0, data.size / 2), data.slice(0, -2), new Blob([damaged])])
+    await assert.rejects(read(file), { code: 'broken' });
+  await assert.rejects(read(await gzip(new Blob(['ordinary text']))), { code: 'wrong' });
+  await assert.rejects(read(tar({ 'notes.txt': encode('hello') })), { code: 'wrong' });
+});
+
+test('Files compressed into a ZIP on the phone open as one snapshot', async () => {
+  const inner = await gzip(tar({ 'one.fslisting': encode(listing([row(50, 0, '/System/file')])) }));
+  const zip = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
+  await zip.add('folder/FilesystemMeta-A.fsmeta.tgz', new BlobReader(inner));
+  const phone = await read(await zip.close());
+  assert.equal(phone.deposits[0].bytes, 50);
+  const pair = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
+  await pair.add('FilesystemMeta-A.fsmeta.tgz', new BlobReader(inner));
+  await pair.add('FilesystemMeta-B.fsmeta.tgz', new BlobReader(inner));
+  await assert.rejects(read(await pair.close()), { code: 'several' });
+});
+
+test('Only more than 100 unreadable rows above one percent reject a snapshot', async () => {
+  const withBadRows = (bad: number, good: number) =>
+    read(
+      new Blob([
+        listing([
+          ...Array(bad).fill('second line of a filename'),
+          ...Array(good).fill(row(20, 0, '/System/file')),
+        ]),
+      ]),
+    );
+  const sparse = await withBadRows(100, 1);
+  assert.equal(sparse.fileCount, 1);
+  assert.equal(sparse.skippedRows, 100);
+  assert.equal(sparse.deposits[0].bytes, 20);
+  assert.equal((await withBadRows(101, 9999)).skippedRows, 101);
+  await assert.rejects(withBadRows(101, 9998), { code: 'version' });
 });
