@@ -44,7 +44,16 @@ export function display(
   const marks = tapes(scene, camera, byId('tapes'));
   const nav = needle(go);
   const show = labelFor(scene.label, nav.el, calm);
-  const touch = hands(scene, camera, wool, speak, signal);
+  const touch = hands(
+    scene,
+    camera,
+    wool,
+    (quick) => {
+      folded = false;
+      speak(quick);
+    },
+    signal,
+  );
   const stage = animate(scene, gl, camera, wool, touch, update, signal);
   const name = phone.model || 'iPhone',
     scale = units(phone.capacity);
@@ -320,7 +329,7 @@ export function display(
   }
   function speak(quick = false) {
     const r = scene.reading;
-    scene.showRoom = !panel && place !== 'list' && !r;
+    scene.showRoom = !panel && place !== 'list' && !r && !problem && !scene.guide;
     all.inert = !!r || scene.guide;
     canvas.inert = !!r || !!panel || place === 'list' || place === 'since' || !!problem || scene.guide;
     if (r && r.stage !== 'back') nav.progress(r.share);
@@ -338,7 +347,7 @@ export function display(
     scene.dirty = 3;
   }
   function play() {
-    scene.replay = calm.matches ? 0 : 2.8;
+    scene.replay = calm.matches ? 0 : 2.8 + scene.morph * 0.34;
     scene.dirty = 3;
   }
   function go(next: Place, k: number | null = null) {

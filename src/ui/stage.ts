@@ -46,10 +46,14 @@ export function animate(
               Math.ceil(hidden + 50 / h),
               Math.floor(last),
             );
-      if (spot) room.style.fontSize = `${Math.max(16, Math.min(46, spot.h * h * 0.62))}px`;
+      room.style.fontSize = spot ? `${Math.max(16, Math.min(46, spot.h * h * 0.62))}px` : '';
+      if (!spot) room.style.transform = '';
     }
-    const show = !!spot && scene.showRoom && (scene.morph <= 0.02 || scene.morph >= 0.98);
-    room.classList.toggle('on', show);
+    const show = scene.showRoom && (scene.morph <= 0.02 || scene.morph >= 0.98);
+    // When a full phone leaves no room for the number, put it just below the sound toggle.
+    const small = !view.framed && !scene.byDate && !spot;
+    room.classList.toggle('on', show && (!!spot || small));
+    room.classList.toggle('small', small);
     if (show && spot) {
       const [x, y] = camera.project(...camera.place(spot.gx, spot.gy));
       room.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${Math.min(1.15, Math.max(0.55, view.zoom))})`;
@@ -127,7 +131,8 @@ export function animate(
     wool.advance(still ? 1 : dt);
     const target = Number(scene.byDate);
     scene.morph +=
-      Math.sign(target - scene.morph) * Math.min(Math.abs(target - scene.morph), still ? 1 : dt / 1.7);
+      Math.sign(target - scene.morph) *
+      Math.min(Math.abs(target - scene.morph), still ? 1 : dt / (scene.since ? 0.34 : 1.7));
     const focus =
       scene.chosen !== null && scene.chosen !== scene.FREE && !scene.byDate && !state[scene.chosen].out;
     quiet += ((focus ? 0.8 : 0) - quiet) * (still ? 1 : 1 - Math.exp(-dt * 8));

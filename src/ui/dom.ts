@@ -33,9 +33,6 @@ export const repo = 'https://github.com/Galaxy-ghost/loose-ends';
 export function link(text: string, url: string) {
   return h('a', { href: url, target: '_blank', rel: 'noreferrer' }, text);
 }
-export function button(text: string, run: () => void) {
-  return h('button', { type: 'button', onclick: run }, text);
-}
 // Words that stand on the phone's own screen are printed bold, so the eye can match them while switching apps.
 const ON_SCREEN = [
   'Settings',

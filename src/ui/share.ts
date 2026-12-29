@@ -169,7 +169,9 @@ function headline(phone: Phone, names: boolean) {
     return {
       big,
       says: !names
-        ? 'copies of one file'
+        ? d.id === 'airpods-firmware'
+          ? 'copies of one file'
+          : 'copies of one cache'
         : d.id === 'airpods-firmware'
           ? 'copies of one AirPods update'
           : `copies of ${d.title}`,
@@ -423,9 +425,10 @@ export function share(
     names = false;
   let shot: HTMLCanvasElement;
   async function save() {
+    const format = shape;
     const blob = await new Promise<Blob | null>((resolve) => shot.toBlob(resolve, 'image/png'));
     if (!blob) return;
-    const file = new File([blob], `loose-ends-${shape}.png`, { type: 'image/png' });
+    const file = new File([blob], `loose-ends-${format}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });
@@ -447,6 +450,11 @@ export function share(
         onclick: () => {
           run();
           refresh();
+          const controls = shot.nextElementSibling?.querySelectorAll('button');
+          if (controls)
+            Array.from(controls)
+              .find((b) => b.textContent === label)
+              ?.focus();
         },
       },
       label,

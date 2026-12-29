@@ -7,7 +7,14 @@ export default defineConfig({
   // GitHub Pages serves the site from a folder.
   base: './',
   // Combining font-stretch percentages into the font shorthand drops Instrument Sans in Chromium.
-  build: { cssMinify: false },
+  build: {
+    cssMinify: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'reader', test: /worker\.ts\?worker/ }] },
+      },
+    },
+  },
   plugins: [
     {
       name: 'example-phone',

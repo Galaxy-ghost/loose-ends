@@ -454,6 +454,11 @@ button {
   transition: opacity 0.3s;
   color: var(--ink);
 }
+#room.small {
+  inset: calc(54px + env(safe-area-inset-top)) 14px auto auto;
+  padding: 5px 8px;
+  background: var(--satin);
+}
 #room.on {
   opacity: 1;
 }
