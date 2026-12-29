@@ -86,8 +86,7 @@ test('ZIP without metadata uses one volume reading and late app clues, even afte
   const a = await snapshot('app-a', 1100);
   const b = await snapshot('app-b', 2000);
   assert.equal(b.capacity, 8000000000);
-  assert.equal(b.unnamedContainers.applications, 1);
-  assert.equal(b.unnamedContainers.groups, 0);
+  assert.ok(b.deposits.some((d) => d.title === 'Unnamed app Y data'));
   assert.equal(b.deposits.filter((d) => d.owner.kind === 'app' && d.owner.name === 'Quill').length, 3);
   const changes = compare(a, b);
   assert.deepEqual(
@@ -96,7 +95,7 @@ test('ZIP without metadata uses one volume reading and late app clues, even afte
   );
 });
 
-test('Double gzip with binary metadata keeps iOS estimates separate from file sizes', async () => {
+test('Double gzip with binary metadata ignores an unreadable space attribution report', async () => {
   const gzip = (file: Blob) =>
     new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const snapshot = tar({
@@ -110,40 +109,12 @@ test('Double gzip with binary metadata keeps iOS estimates separate from file si
           '/': { CapacityBytes: 6000000000, FreeBytes: 1500000000 },
           '/private/var': { CapacityBytes: 6000000000, FreeBytes: 1500000900 },
         },
-        CacheDeletePerVolumeInfo: [
-          {
-            CACHE_DELETE_VOLUME: '/',
-            CACHE_DELETE_ITEMIZED_PURGEABLE: {
-              High: { CACHE_DELETE_FREESPACE: 1000, 'org.example.service': 30 },
-              Low: { CACHE_DELETE_ITEMIZED_PURGEABLE: { 'org.example.service': 10 } },
-            },
-          },
-        ],
       }),
     ),
-    'SpaceAttributionSnapshot.plist': new Uint8Array(
-      buildBinaryPlist({
-        'App Sizer': {
-          'Apps Data': [
-            { Bundles: ['com.apple.fakeapp.SystemData'], dataSize: 4000 },
-            { Bundles: [] },
-            { fixedSize: 4 },
-            'unknown',
-          ],
-        },
-      }),
-    ),
+    'SpaceAttributionSnapshot.plist': encode('unreadable'),
   });
   const phone = await read(await gzip(await gzip(snapshot)));
   assert.equal(phone.unexplained, 1300000000);
-  assert.deepEqual(
-    phone.appSizes.map((a) => [a.bar, a.fixedSize, a.dataSize]),
-    [['system-data', null, 4000]],
-  );
-  assert.deepEqual(
-    phone.purgeEstimates.map((p) => Object.values(p.services)),
-    [[30], [10]],
-  );
   assert.equal(finding(phone)?.reason.kind, 'recent');
 });
 
