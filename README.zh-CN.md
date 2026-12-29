@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://galaxy-ghost.github.io/loose-ends/">
-    <img src="docs/loose-ends.webp" alt="一台 iPhone 被鲜艳的毛线织满。手指拉住一根白色线头，683 颗一样的白色针脚依次散开，光从洞里透进来。" width="100%">
+    <img src="public/og.png" alt="示例 iPhone 织成的彩色毛线，红色数字显示同一文件有 683 份。" width="100%">
   </a>
 </p>
 
@@ -21,7 +21,7 @@ iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹�
 | 一块毛线 | 手机里的一样东西，面积就是大小 |
 | 洞 | 剩下的空间 |
 | 线头 | 今天就能清掉。先拉一下演练，再照步骤做 |
-| 死结 | iOS 想删但没删掉。升级 iOS 可能清掉，抹掉手机再恢复可以清掉 |
+| 死结 | 设置里没有直接清除的开关。部分缓存可以尝试升级 iOS。只有步骤里明确提及时，才把抹掉手机再恢复作为最后的选择。 |
 | 薄马海毛 | 空间不够时 iOS 会自己放手 |
 | 织紧的部分 | 你自己的东西，或者手机需要的东西 |
 
@@ -31,7 +31,7 @@ iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹�
 
 ## AirPods 的问题
 
-2026 年 12 月，有些配对了 AirPods Pro 3 的 iPhone 开始把同一个 18 MB 的固件更新存上几百遍。[MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) 在 12 月 28 日报道了这件事。示例手机里有 683 份，每份是一颗白色针脚。如果你的手机也有这个问题，Loose Ends 会数出有多少份，并告诉你怎么止住。
+2026 年 12 月，有些配对了 AirPods Pro 3 的 iPhone 开始把同一个 18 MB 的固件更新存上几百遍。[MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) 在 12 月 28 日报道了这件事。示例手机里有 683 份，每份在织物上都有一个白色凸点。如果你的手机也有这个问题，Loose Ends 会数出有多少份，并告诉你别人试过哪些办法。
 
 ## 怎么拿到文件
 
@@ -47,7 +47,11 @@ iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹�
 
 这份文件里有你的 App 名和文件名，有时还有电话号码，但没有照片和短信的内容。不要把它发到网上。
 
-Loose Ends 没有服务器。页面的内容安全策略设了 `connect-src 'none'`，浏览器会拦住一切向外发数据的请求。页面打开后你可以开启飞行模式，它照样能读文件。分享图里只有合计，没有路径。App 名默认不显示，要你自己打开。
+浏览器在本机读取文件。发布页面的内容安全策略设了 `connect-src 'none'`。页面打开后，即使开启飞行模式也能读取文件。
+
+浏览器可以保存一份不含路径的摘要，用来和下一份快照比较。在 **List** 里选择 **Forget saved summary** 可以删除摘要。步骤勾选记录会单独保存。
+
+分享图里有主要发现和织物，竖图还会列出分类合计。两种图都不含路径，只有打开 **With names** 才会显示 App 名。
 
 ## 还没有测过的
 
@@ -69,6 +73,6 @@ pnpm dev
 
 ## 许可证
 
-代码采用 [GNU AGPL 3.0](LICENSE)。字体是 Jacquard 24 和 Instrument Sans，都采用[开放字体许可证](src/ui/fonts)。
+代码采用 [GNU AGPL 3.0](LICENSE)。字标按 Jacquard 24 绘制，正文使用 Instrument Sans 的拉丁字符子集。两款字体都采用[开放字体许可证](public/fonts)。
 
 Loose Ends 与苹果公司无关。iPhone、iOS 和 AirPods 是苹果公司的商标。

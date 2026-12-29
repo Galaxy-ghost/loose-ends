@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://galaxy-ghost.github.io/loose-ends/">
-    <img src="docs/loose-ends.webp" alt="An iPhone filled edge to edge with bright knitting. A hand pulls a loose white thread, 683 identical white stitches come undone, and light comes through the hole." width="100%">
+    <img src="public/og.png" alt="A knitted example iPhone with a red headline counting 683 copies of one file." width="100%">
   </a>
 </p>
 
@@ -21,7 +21,7 @@ The page opens with an example phone, so you can pull things out before you read
 | A piece of wool | One thing on the phone. Its area is its size. |
 | The hole | The space you have left |
 | A loose end | You can clear this today. Pull it to rehearse, then follow the steps. |
-| Knots | iOS tried to delete this and could not. An iOS update may remove it. Erasing the phone and restoring it does. |
+| Knots | There is no switch in Settings to clear this. For some caches an iOS update may help. Erasing and restoring is a last resort only where the steps say so. |
 | Thin mohair | iOS lets go of this by itself when space runs low |
 | Tight wool | Yours, or the phone needs it |
 
@@ -31,7 +31,7 @@ You can also sort the same stitches by the month they were written, or compare t
 
 ## The AirPods bug
 
-In December 2026, some iPhones paired with AirPods Pro 3 started to save the same 18 MB firmware update hundreds of times. [MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) reported it on 28 December. The example phone has 683 copies, and each one is a white stitch. If your phone has the bug, Loose Ends counts the copies and shows you how to stop it.
+In December 2026, some iPhones paired with AirPods Pro 3 started to save the same 18 MB firmware update hundreds of times. [MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) reported it on 28 December. The example phone has 683 copies, each marked by a white bump in the knitting. If your phone has the bug, Loose Ends counts the copies and shows you what other people have tried.
 
 ## How to get the file
 
@@ -47,7 +47,11 @@ Apple also has a [Disk Space Diagnostics profile](https://developer.apple.com/fe
 
 The file lists the names of your apps and files, and sometimes phone numbers. It does not hold your photos or messages. Do not post it.
 
-Loose Ends has no server. The page has a content security policy with `connect-src 'none'`, so the browser blocks every request it could make to send data. You can turn on Airplane Mode after the page loads, and it still reads your file. The share picture has totals only, without paths. It has app names only if you switch them on.
+The browser reads your file locally. The published page sets `connect-src 'none'`. You can turn on Airplane Mode after the page loads and still read a file.
+
+The browser can save one summary without paths to compare with your next snapshot. Choose **Forget saved summary** in **List** to remove it. Your check marks are saved separately.
+
+The picture shows the headline and the knitting. The tall version also shows totals. Neither version includes paths. App names appear only if you turn on **With names**.
 
 ## What we have not tested
 
@@ -69,6 +73,6 @@ pnpm dev
 
 ## License
 
-The code is under the [GNU AGPL 3.0](LICENSE). The fonts are Jacquard 24 and Instrument Sans, both under the [Open Font License](src/ui/fonts).
+The code is under the [GNU AGPL 3.0](LICENSE). The wordmark is charted from Jacquard 24. The text uses a Latin subset of Instrument Sans. Both fonts are under the [Open Font License](public/fonts).
 
 Loose Ends is not made by Apple. iPhone, iOS and AirPods are trademarks of Apple Inc.
