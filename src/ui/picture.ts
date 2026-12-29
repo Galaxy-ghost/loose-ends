@@ -191,14 +191,8 @@ export function picture(
   layer.height = S.h;
   y.imageSmoothingQuality = 'high';
   y.drawImage(canvas, 0, 0, S.w, S.h);
-  const both = y.getImageData(0, 0, S.w, S.h),
-    a = both.data,
-    b = phoneOnly.data;
-  for (let i = 0; i < a.length; i += 4)
-    a[i + 3] = Math.min(
-      255,
-      (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) * 9,
-    );
+  const both = y.getImageData(0, 0, S.w, S.h);
+  maskWool(both.data, phoneOnly.data);
   y.putImageData(both, 0, 0);
   x.save();
   x.shadowColor = 'rgb(22 20 60 / .5)';
@@ -265,4 +259,12 @@ export function picture(
   x.fill(new Path2D(svg));
   x.restore();
   return out;
+}
+
+export function maskWool(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+  for (let i = 0; i < a.length; i += 4)
+    a[i + 3] = Math.min(
+      255,
+      (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) * 9,
+    );
 }
