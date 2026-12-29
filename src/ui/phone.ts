@@ -12,12 +12,14 @@ import { act, type Label, labelFor } from './label.ts';
 import { sampler } from './list.ts';
 import { needle, type Place } from './needle.ts';
 import { guide, leaflet, steps } from './pattern.ts';
+import { picture } from './picture.ts';
 import type { Reading } from './reading.ts';
 import { recovered, sceneFor } from './scene.ts';
-import { picture, share, swatchSheet } from './share.ts';
+import { share } from './share.ts';
 import { since } from './since.ts';
 import { animate } from './stage.ts';
 import { makeStrands } from './strands.ts';
+import { swatchSheet } from './swatches.ts';
 import { months, tapes } from './time.ts';
 
 function amountOf(bytes: number) {
