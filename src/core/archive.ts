@@ -82,9 +82,23 @@ function field(header: Uint8Array, start: number, length: number) {
     .trim();
 }
 
-async function* tarEntries(blob: Blob) {
+type Count = (bytes: number) => void;
+function counted(blob: Blob, count: Count) {
+  let bytes = 0;
+  return blob.stream().pipeThrough(
+    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform(chunk, controller) {
+        bytes += chunk.length;
+        count(bytes);
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+}
+
+async function* tarEntries(blob: Blob, count: Count) {
   if (blob.size < 2) throw new Error(wrongFile);
-  const input = new Input(blob.stream());
+  const input = new Input(counted(blob, count));
   try {
     if (await input.unwrap()) await input.unwrap();
     else if (blob.size < blockSize) throw new Error(wrongFile);
@@ -137,8 +151,26 @@ async function* unzip(entry: FileEntry) {
   if (error instanceof Error) throw error;
 }
 
-async function* zipEntries(blob: Blob) {
-  const zip = new ZipReader(new BlobReader(blob), { useWebWorkers: false, checkSignature: true });
+// ZIP seeks backwards to its directory. Count the union of ranges read, excluding rereads.
+async function* zipEntries(blob: Blob, count: Count) {
+  class CountingReader extends BlobReader {
+    ranges: { start: number; end: number }[] = [];
+    async readUint8Array(offset: number, length: number) {
+      const data = await super.readUint8Array(offset, length);
+      let start = offset,
+        end = start + data.byteLength;
+      this.ranges = this.ranges.filter((r) => {
+        if (r.end < start || r.start > end) return true;
+        start = Math.min(start, r.start);
+        end = Math.max(end, r.end);
+        return false;
+      });
+      this.ranges.push({ start, end });
+      count(this.ranges.reduce((n, r) => n + r.end - r.start, 0));
+      return data;
+    }
+  }
+  const zip = new ZipReader(new CountingReader(blob), { useWebWorkers: false, checkSignature: true });
   try {
     for await (const entry of zip.getEntriesGenerator()) {
       const name = entry.filename.split('/').pop();
@@ -150,12 +182,12 @@ async function* zipEntries(blob: Blob) {
   }
 }
 
-export async function* archive(blob: Blob) {
+export async function* archive(blob: Blob, count: Count) {
   const prefix = decoder.decode(await blob.slice(0, 32).arrayBuffer());
-  if (prefix.startsWith('PK\x03\x04')) yield* zipEntries(blob);
+  if (prefix.startsWith('PK\x03\x04')) yield* zipEntries(blob, count);
   else if (prefix.startsWith('Version:')) {
     const name =
       blob instanceof File && blob.name.endsWith('.fslisting') ? blob.name : 'device.fslisting';
-    yield { name, size: blob.size, chunks: streamChunks(blob.stream()) };
-  } else yield* tarEntries(blob);
+    yield { name, size: blob.size, chunks: streamChunks(counted(blob, count)) };
+  } else yield* tarEntries(blob, count);
 }

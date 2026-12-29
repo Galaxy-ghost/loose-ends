@@ -1,17 +1,21 @@
-import type { Deposit, Phone } from './phone.ts';
+import type { Deposit } from './phone.ts';
 
-export interface Change {
+type Amount = Pick<Deposit, 'id' | 'bytes'>;
+export interface Change<T extends Amount = Deposit> {
   readonly id: string;
   readonly kind: 'grew' | 'shrank' | 'arrived' | 'left';
   readonly delta: number;
-  readonly older: Deposit | null;
-  readonly newer: Deposit | null;
+  readonly older: T | null;
+  readonly newer: T | null;
 }
 
-export function compare(older: Phone, newer: Phone): Change[] {
+export function compare<T extends Amount>(
+  older: { deposits: readonly T[] },
+  newer: { deposits: readonly T[] },
+): Change<T>[] {
   const before = new Map(older.deposits.map((d) => [d.id, d]));
   const after = new Map(newer.deposits.map((d) => [d.id, d]));
-  const changes: Change[] = [];
+  const changes: Change<T>[] = [];
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id) ?? null;
     const b = after.get(id) ?? null;

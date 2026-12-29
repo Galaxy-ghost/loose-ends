@@ -8,6 +8,7 @@ import { system } from './places.ts';
 export interface Progress {
   readonly listing: string;
   readonly rows: number;
+  readonly bytes: number;
 }
 
 export async function readSnapshot(
@@ -19,7 +20,14 @@ export async function readSnapshot(
   let sizes: AppSize[] = [];
   const listings = new Map<string, Awaited<ReturnType<typeof readListing>>>();
   let fileCount = 0;
-  for await (const entry of archive(blob)) {
+  let bytes = 0,
+    rows = 0,
+    listingName = '';
+  const report = (read: number) => {
+    bytes = read;
+    onProgress({ listing: listingName, rows, bytes });
+  };
+  for await (const entry of archive(blob, report)) {
     const { name } = entry;
     if (name === 'metadata.plist') {
       if (info) throw new Error('Choose one snapshot at a time.');
@@ -29,9 +37,11 @@ export async function readSnapshot(
     } else if (name.endsWith('.fslisting')) {
       if (listings.has(name))
         throw new Error(`Duplicate listing ${name}. Choose one snapshot at a time.`);
-      const listing = await readListing(name, entry.chunks, account.add, (rows) =>
-        onProgress({ listing: name, rows: fileCount + rows }),
-      );
+      listingName = name;
+      const listing = await readListing(name, entry.chunks, account.add, (n) => {
+        rows = fileCount + n;
+        report(bytes);
+      });
       listings.set(name, listing);
       fileCount += listing.rows;
     }

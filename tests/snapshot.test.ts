@@ -5,6 +5,7 @@ import { buildBinaryPlist } from 'rork-plist';
 import { compare } from '../src/core/compare.ts';
 import { finding } from '../src/core/finding.ts';
 import { readSnapshot } from '../src/core/read.ts';
+import { summarize } from '../src/core/summary.ts';
 import { sampleSnapshot } from '../src/demo/sample.ts';
 import { tar } from '../src/demo/tar.ts';
 
@@ -239,4 +240,25 @@ test('Accessory folders must repeat the payload before the AirPods remedy applie
   assert.equal(firmware?.copies, 2);
   assert.equal(firmware?.bytes, 36035000);
   assert.equal(phone.deposits.find((d) => d.id === 'accessory-updates')?.bytes, 18001000);
+});
+
+test('A saved comparison cannot include filenames, folder names or the name of the listing', async () => {
+  const bytes: number[] = [];
+  const file = new File(
+    [
+      listing([
+        row(1000, 0, '/private/var/mobile/Library/SecretFolder/Personal.txt'),
+        row(1234, 0, '/PrivateFile.txt'),
+      ]),
+    ],
+    'PrivateReport.fslisting',
+  );
+  const phone = await readSnapshot(file, (p) => bytes.push(p.bytes));
+  const text = JSON.stringify(summarize(phone));
+  assert.doesNotMatch(text, /SecretFolder|Personal|PrivateFile|PrivateReport|\//);
+  assert.equal(bytes.at(-1), file.size);
+  assert.deepEqual(
+    bytes,
+    [...bytes].sort((a, b) => a - b),
+  );
 });
