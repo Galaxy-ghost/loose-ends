@@ -17,7 +17,7 @@ export async function plist(entry: { size: number; chunks: AsyncIterable<Uint8Ar
   try {
     return parsePlistDictionary(bytes);
   } catch {
-    throw new SnapshotError('broken');
+    return null;
   }
 }
 

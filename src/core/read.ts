@@ -18,7 +18,7 @@ export async function readSnapshot(
   onProgress: (progress: Progress) => void,
 ): Promise<Phone> {
   const account = deposits();
-  let info: ReturnType<typeof metadata> | undefined;
+  let info: Awaited<ReturnType<typeof plist>> | undefined;
   const listings = new Map<string, Awaited<ReturnType<typeof readListing>>>();
   let fileCount = 0,
     skippedRows = 0;
@@ -32,8 +32,8 @@ export async function readSnapshot(
   for await (const entry of archive(blob, report)) {
     const { name } = entry;
     if (name === 'metadata.plist') {
-      if (info) throw new SnapshotError('several');
-      info = metadata(await plist(entry));
+      if (info !== undefined) throw new SnapshotError('several');
+      info = await plist(entry);
     } else if (name.endsWith('.fslisting')) {
       if (listings.has(name)) throw new SnapshotError('several');
       listingName = name;
@@ -46,10 +46,11 @@ export async function readSnapshot(
       skippedRows += listing.skipped;
     }
   }
-  if (!listings.size && !info) throw new SnapshotError('wrong');
+  if (!listings.size && !info?.Volumes) throw new SnapshotError('wrong');
+  if (info === null) throw new SnapshotError('broken');
   if (skippedRows > 100 && skippedRows * 100 > fileCount + skippedRows)
     throw new SnapshotError('version');
-  const { mounts, ...device } = info ?? listingMetadata([...listings.values()]);
+  const { mounts, ...device } = info ? metadata(info) : listingMetadata([...listings.values()]);
   for (const name of mounts.keys()) if (!listings.has(name)) throw new SnapshotError('broken');
   if (!listings.size) throw new SnapshotError('version');
   const volumes = Array.from(listings.values(), ({ name, rows, bytes, used }) => ({

@@ -208,9 +208,13 @@ async function* zipEntries(blob: Blob, count: Count) {
 
 export async function* archive(blob: Blob, count: Count) {
   const prefix = decoder.decode(await blob.slice(0, 32).arrayBuffer());
+  const listing = blob instanceof File && blob.name.endsWith('.fslisting') ? clean(blob.name) : null;
   if (prefix.startsWith('PK\x03\x04')) yield* zipEntries(blob, count);
-  else if (prefix.startsWith('Version:') || (blob instanceof File && blob.name.endsWith('.fslisting'))) {
-    const name = blob instanceof File ? clean(blob.name) : 'device.fslisting';
-    yield { name, size: blob.size, chunks: streamChunks(counted(blob, count)) };
+  else if (listing || prefix.startsWith('Version:')) {
+    yield {
+      name: listing ?? 'device.fslisting',
+      size: blob.size,
+      chunks: streamChunks(counted(blob, count)),
+    };
   } else yield* tarEntries(counted(blob, count));
 }
