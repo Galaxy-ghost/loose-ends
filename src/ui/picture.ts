@@ -261,10 +261,12 @@ export function picture(
   return out;
 }
 
-export function maskWool(a: Uint8ClampedArray, b: Uint8ClampedArray) {
-  for (let i = 0; i < a.length; i += 4)
-    a[i + 3] = Math.min(
-      255,
-      (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) * 9,
-    );
+export function maskWool(layer: Uint8ClampedArray, phone: Uint8ClampedArray) {
+  // Two private browsing reads can each shift a channel by two in opposite directions.
+  for (let i = 0; i < layer.length; i += 4) {
+    const red = Math.abs(layer[i] - phone[i]),
+      green = Math.abs(layer[i + 1] - phone[i + 1]),
+      blue = Math.abs(layer[i + 2] - phone[i + 2]);
+    layer[i + 3] = Math.max(red, green, blue) <= 4 ? 0 : (red + green + blue) * 9;
+  }
 }
