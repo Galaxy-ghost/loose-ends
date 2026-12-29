@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
 import { buildBinaryPlist } from 'rork-plist';
+import { pieces } from '../src/cloth/pieces.ts';
 import { remedies } from '../src/copy/remedies.ts';
 import { day, facts, headline, size } from '../src/copy/words.ts';
 import { compare } from '../src/core/compare.ts';
@@ -355,4 +356,5 @@ test('Discarded caches have no confirmed update fix, unlike the reports for icon
   assert.match(card.expect, /26\.1 or later.*nobody has confirmed that/);
   assert.equal(icons.remedy, 'update-ios');
   assert.equal(remedies[icons.remedy].proof, 'several');
+  assert.equal(pieces(phone).filter((p) => p.fate === 'stuck').length, 2);
 });

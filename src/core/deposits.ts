@@ -83,18 +83,16 @@ export function deposits() {
             bar: 'system-data',
             owner: app(name, raw.includes('.') ? raw : null),
             fate: 'stuck',
-            remedy: 'update-ios',
+            remedy: 'discarded-caches',
           };
         },
       };
     }
     const match = apps.match(path);
-    if (
-      match?.container &&
-      !/\/(PRBPosterExtensionDataStore|com\.apple\.(PosterBoard|mobilesafari|Music))\//i.test(path)
-    )
+    const known = match?.place ?? knownPlace(path);
+    if (match?.container && !known?.remedy)
       return { key: match.key, resolve: () => apps.place(match.container, match.cache) };
-    const place = match?.place ?? knownPlace(path) ?? folderPlace(path);
+    const place = known ?? folderPlace(path);
     const copy =
       place.id === 'airpods-firmware' ? path.split('/uarpd/assets/')[1].split('/', 1)[0] : undefined;
     return { key: copy ? `${place.id}:${copy}` : place.id, copy, resolve: () => place };

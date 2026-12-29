@@ -138,13 +138,14 @@ export class Applications {
     const name = bundle
       ? displayName(bundle, this.names)
       : `Unnamed ${kind === 'groups' ? 'group' : kind === 'plugins' ? 'plug-in' : 'app'} ${uuid.slice(0, 8)}`;
-    const clearable = cache && bundle !== null && kind === 'applications';
+    const appleCache = cache && bundle?.toLowerCase().startsWith('com.apple.');
+    const clearable = cache && !appleCache && bundle !== null && kind === 'applications';
     return {
       id: `${kind}:${bundle ?? uuid}${cache ? ':cache' : ':data'}`,
       title: name + (cache ? ' cache' : ' data'),
       owner: app(name, bundle),
       bar: 'apps',
-      fate: clearable ? 'pour' : 'keep',
+      fate: appleCache ? 'melt' : clearable ? 'pour' : 'keep',
       remedy: clearable ? 'reinstall-app' : null,
     };
   }

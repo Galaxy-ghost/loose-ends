@@ -20,6 +20,17 @@ const guide = 'https://support.apple.com/guide/iphone';
 const macrumors =
   'https://forums.macrumors.com/threads/system-data-overflow-bug-storage-full-with-170gb-of-undeletable-data.2473648/';
 
+const update = {
+  title: 'Update iOS',
+  steps: [
+    'Back up the iPhone first. A nearly full phone can fail in the middle of an update.',
+    'Connect it to power and Wi-Fi.',
+    'Open Settings, General, Software Update.',
+    'Tap Download and Install.',
+  ],
+  cost: 'Nothing, if the update goes well.',
+};
+
 export const remedies: Readonly<Record<RemedyId, Remedy>> = {
   'airpods-forget': {
     title: 'Forget the AirPods',
@@ -46,14 +57,7 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
     ],
   },
   'update-ios': {
-    title: 'Update iOS',
-    steps: [
-      'Back up the iPhone first. A nearly full phone can fail in the middle of an update.',
-      'Connect it to power and Wi-Fi.',
-      'Open Settings, General, Software Update.',
-      'Tap Download and Install.',
-    ],
-    cost: 'Nothing, if the update goes well.',
+    ...update,
     expect: 'System Data may drop a lot. For some people it did not move.',
     proof: 'several',
     evidence:
@@ -61,6 +65,23 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
     sources: [
       { label: 'Apple, update your iPhone', url: 'https://support.apple.com/en-us/118575' },
       { label: 'MacRumors forum, page 4', url: `${macrumors}page-4` },
+    ],
+  },
+  'discarded-caches': {
+    ...update,
+    title: 'Update iOS to stop new discarded caches',
+    expect:
+      'iOS tried to delete these and could not. Updating to iOS 26.1 or later should stop new ones. It may also clear these, but nobody has confirmed that. Erasing and restoring does.',
+    proof: 'unproven',
+    evidence:
+      'Kimberk traced the problem to files that apps had marked as unchangeable. He cleared them by erasing and restoring his iPhone.',
+    sources: [
+      { label: 'Apple, update your iPhone', url: 'https://support.apple.com/en-us/118575' },
+      {
+        label: 'Kimberk, 15 December 2026',
+        url: 'https://sebastian.io/blog/tracking-ios-storage-system-data',
+      },
+      { label: 'Kimberk on the iOS fix', url: 'https://news.ycombinator.com/item?id=50929124' },
     ],
   },
   'erase-restore': {
@@ -166,15 +187,19 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
   'music-downloads': {
     title: 'Remove downloaded music',
     steps: [
-      'Open Settings, Apps, Music, Downloaded Music.',
+      'If you synced songs from a computer, manage them on that computer.',
+      'For other downloads, open Settings, Apps, Music, Downloaded Music.',
       'Tap Edit.',
       'Tap the remove button beside All Songs or an artist.',
     ],
-    cost: 'You cannot play those songs offline. Apple Music songs stay in your library.',
+    cost: 'You cannot play those songs offline. Apple Music songs stay in your library. Do not tap Delete from Library. With Sync Library on, that removes the music from every device.',
     expect: 'Music shrinks.',
     proof: 'apple',
     evidence: 'Apple documents this for downloads. Pieces left over from streaming have no button.',
-    sources: [{ label: 'Apple, manage music storage', url: `${guide}/iph0cff2d191/27/ios/27` }],
+    sources: [
+      { label: 'Apple, manage music storage', url: `${guide}/iph0cff2d191/27/ios/27` },
+      { label: 'Apple, delete music', url: 'https://support.apple.com/en-us/102344' },
+    ],
   },
   'ios-update-file': {
     title: 'Install or delete the waiting iOS update',

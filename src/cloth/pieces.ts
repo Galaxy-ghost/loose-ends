@@ -71,13 +71,15 @@ export function pieces(phone: Phone) {
   const listed = phone.capacity - phone.free + phone.listedExcess;
   const keep: Deposit[] = [];
   const buckets = new Map<string, Set<Deposit>>();
+  // An update has different evidence for icon and discarded caches.
+  const groupKey = (d: Deposit) => (d.fate === 'stuck' && d.remedy ? d.remedy : d.bar + d.fate);
   for (const d of phone.deposits) {
     // Keep the Music cache out of groups whose last resort is erasing the phone.
     if (d === lead || d.id === 'ios' || (d.fate === 'stuck' && !d.remedy)) {
       keep.push(d);
       continue;
     }
-    const key = d.bar + d.fate;
+    const key = groupKey(d);
     const bucket = buckets.get(key) ?? new Set();
     bucket.add(d);
     buckets.set(key, bucket);
@@ -87,8 +89,16 @@ export function pieces(phone: Phone) {
   for (const d of [...phone.deposits].sort((a, b) => priority(b) - priority(a) || b.bytes - a.bytes)) {
     if (keep.length + buckets.size >= budget) break;
     if (d.bytes * used < listed * 16) continue;
-    const bucket = buckets.get(d.bar + d.fate);
-    if (!bucket || bucket.size < 2 || !bucket.delete(d)) continue;
+    const key = groupKey(d);
+    const bucket = buckets.get(key);
+    if (!bucket?.has(d)) continue;
+    if (
+      bucket.size === 1 &&
+      !(d.fate === 'stuck' && buckets.has('discarded-caches') && buckets.has('update-ios'))
+    )
+      continue;
+    bucket.delete(d);
+    if (!bucket.size) buckets.delete(key);
     keep.push(d);
   }
   const parts = [

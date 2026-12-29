@@ -4,7 +4,7 @@ export type Fate =
   | 'keep'
   /** The owner of the phone can clear it today, with the steps in its remedy. */
   | 'pour'
-  /** iOS lists it as space it releases by itself when the phone runs low. */
+  /** iOS can release this space when the phone runs low. */
   | 'melt'
   /** Nothing in Settings removes it. An iOS update or an erase and restore may. */
   | 'stuck';
@@ -14,6 +14,7 @@ export type Bar = 'ios' | 'system-data' | 'apps' | 'media';
 
 export type Remedy =
   | 'update-ios'
+  | 'discarded-caches'
   | 'erase-restore'
   | 'keep-messages'
   | 'clear-safari'
