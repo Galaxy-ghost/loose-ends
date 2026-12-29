@@ -13,13 +13,14 @@ import { type Action, type Label, show } from './label.ts';
 import { details, list } from './list.ts';
 import { reading } from './reading.ts';
 import { recovered, sceneFor } from './scene.ts';
+import { picture, share } from './share.ts';
 import { since } from './since.ts';
 import { animate } from './stage.ts';
 import { steps } from './steps.ts';
 import { makeStrands } from './strands.ts';
 import { datePanel, monthWords, tapes } from './time.ts';
 
-type Panel = 'kind' | 'date' | 'list' | 'since' | 'guide' | 'error' | 'reading';
+type Panel = 'kind' | 'date' | 'list' | 'since' | 'guide' | 'share' | 'error' | 'reading';
 const rehearsal = 'This is a rehearsal. Nothing on the phone has changed.';
 export function display(
   canvas: HTMLCanvasElement,
@@ -179,6 +180,20 @@ export function display(
   }
   function content(): Label {
     switch (panel) {
+      case 'share': {
+        try {
+          const image = picture(scene, gl);
+          return { title: 'Share the knitting', body: share(phone, image, example), actions: [back] };
+        } catch {
+          return {
+            title: 'Could not make a picture',
+            facts: 'Try again in a browser that supports canvas export.',
+            actions: [back],
+          };
+        } finally {
+          stage.refreshLight();
+        }
+      }
       case 'guide':
         return { title: 'Get the file', body: guide(), actions: [['Choose the file', choose], back] };
       case 'error':
@@ -189,6 +204,7 @@ export function display(
         };
       case 'list': {
         const body = el('div');
+        body.append(button('Share picture', () => open('share')));
         if (saved())
           body.append(
             button('Forget saved summary', () => {
@@ -287,12 +303,15 @@ export function display(
   return {
     start(size: number) {
       open('reading');
-      return reading(size, stage.cast);
+      const update = reading(size, stage.cast);
+      stage.layout();
+      return update;
     },
     failed(message: string) {
       stage.cast(null);
       error = message;
       open('error');
+      stage.layout();
     },
     dispose() {
       stopQueue();

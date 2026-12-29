@@ -131,5 +131,12 @@ export function animate(
   window.addEventListener('resize', layout, { signal });
   calm.addEventListener('change', finish, { signal });
   requestAnimationFrame(frame);
-  return { cast, finish, layout };
+  return {
+    cast,
+    finish,
+    layout,
+    refreshLight() {
+      illuminationMap = illumination(scene);
+    },
+  };
 }

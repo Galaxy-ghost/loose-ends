@@ -38,7 +38,7 @@ body {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-canvas {
+#cloth {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -46,7 +46,7 @@ canvas {
   touch-action: none;
   cursor: grab;
 }
-canvas.holding {
+#cloth.holding {
   cursor: grabbing;
 }
 button {
@@ -169,7 +169,6 @@ svg {
 .acts:empty {
   display: none;
 }
-#top h1,
 #top .free,
 #top .of {
   display: none;
@@ -275,7 +274,7 @@ svg {
 #label {
   display: flex;
   flex-direction: column;
-  max-height: min(69dvh, calc(100dvh - 32px));
+  max-height: min(62dvh, calc(100dvh - 32px));
   overflow-wrap: anywhere;
 }
 #paper {
@@ -335,7 +334,7 @@ svg {
 #body h4,
 #body ol,
 #body details,
-#body > button {
+#body div > button {
   margin-top: 10px;
 }
 #label p:empty {
@@ -351,7 +350,7 @@ svg {
   margin-top: 6px;
 }
 #body a,
-#body > button {
+#body div > button {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -374,6 +373,9 @@ svg {
   display: block;
   font-size: 14px;
 }
+#body div > button {
+  margin-right: 16px;
+}
 #body button:focus-visible,
 #body summary:focus-visible {
   outline-offset: -2px;
@@ -389,6 +391,18 @@ select {
 progress {
   width: 100%;
   accent-color: var(--ink);
+}
+@media (max-width: 859px) {
+  #top h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    font:
+      400 44px / 1 Jacquard,
+      serif;
+  }
 }
 .sr {
   position: absolute;
@@ -435,4 +449,15 @@ progress {
   #tapes i {
     transition: none;
   }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 12px 0;
+}
+#body label {
+  display: block;
+  font-weight: 600;
 }
