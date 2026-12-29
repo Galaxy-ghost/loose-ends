@@ -53,7 +53,7 @@ export function picture(scene: Scene, renderer: Renderer) {
       balls: wool.balls,
       shadowSize: view.shadow,
       growth: still.growth,
-      cast: 0,
+      cast: COLS * ROWS,
     });
     ctx.drawImage(canvas, 0, 0);
   } finally {

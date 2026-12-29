@@ -12,6 +12,7 @@ export interface MonthBand {
   by: Map<number, number>;
 }
 interface Knot {
+  order: number;
   cell: number;
   part: number;
   same: boolean;
@@ -26,7 +27,7 @@ interface Bobble {
   order: number;
   seed: number;
 }
-const mulberry = (seed: number) => () => {
+export const mulberry = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -59,6 +60,14 @@ export function weave(phone: Phone) {
       }
   });
 
+  // Open the hole from its centre as the dye reaches the last rows.
+  const hole = lists[free];
+  const [x, y] = hole.reduce(
+    ([x, y], i) => [x + (i % COLS) / hole.length, y + Math.floor(i / COLS) / hole.length],
+    [0, 0],
+  );
+  const distance = (i: number) => Math.hypot((i % COLS) - x, (Math.floor(i / COLS) - y) * 1.6);
+  hole.sort((a, b) => distance(a) - distance(b));
   const month = new Int32Array(CELLS).fill(-1),
     order = new Int32Array(CELLS);
   parts.forEach((p, k) => {
@@ -93,6 +102,9 @@ export function weave(phone: Phone) {
     seatInTime[i] = n + parts[free].stitches;
   });
 
+  hole.forEach((cell, i) => {
+    seatInTime[cell] = i;
+  });
   const calendar: MonthBand[] = [];
   dated.forEach((i, n) => {
     const m = month[i],
@@ -119,7 +131,7 @@ export function weave(phone: Phone) {
     if (!p.stitches) return;
     if (p.fate === 'stuck') {
       spread(lists[k], p.copies || Math.round(p.stitches / 26)).forEach((i) => {
-        knots.push({ cell: i, part: k, same: !!p.copies, seed: rand() });
+        knots.push({ cell: i, order: order[i], part: k, same: !!p.copies, seed: rand() });
       });
     } else if (p.copies) {
       // More copies than stitches or fewer, they are always laid evenly along the wool.

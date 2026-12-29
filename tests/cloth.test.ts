@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { beforeOpening, swatches } from '../src/cloth/fabric.ts';
 import { pattern } from '../src/cloth/patterns.ts';
 import { CELLS, MAX_PARTS } from '../src/cloth/pieces.ts';
 import { weave } from '../src/cloth/weave.ts';
@@ -51,6 +52,10 @@ test('Many deposits keep their bytes and owners in at most 24 pieces, including 
   );
   const c = weave(phone);
   assert.equal(c.parts.length, MAX_PARTS);
+  const sheet = swatches(c, 14, 12, 3);
+  assert.equal(sheet.stitches.length, (c.parts.length - 1) * 14 * 12);
+  assert.equal(new Set(sheet.stitches.map((s) => s.cell)).size, sheet.stitches.length);
+  assert.ok(sheet.stitches.every((s) => s.cell < CELLS));
   assert.equal(c.parts.flatMap((p) => p.members).length, phone.deposits.length);
   assert.equal(c.parts[c.owner[CELLS - 1]].id, 'ios');
   assert.equal(c.parts.find((p) => p.id === 'unexplained')?.bytes, phone.unexplained);
@@ -72,6 +77,9 @@ test('The same app wears the same wool whatever else is on the phone', () => {
 test('An empty phone and a full phone need no placeholder stitches', async () => {
   const empty = weave(await snapshot([], 126824997119));
   assert.equal(empty.stitches.length, 0);
+  const cast = beforeOpening(empty);
+  assert.equal(new Set(cast.stitches.map((s) => s.cell)).size, CELLS);
+  assert.equal(new Set(cast.stitches.map((s) => s.timeCell)).size, CELLS);
   assert.equal(empty.lists[empty.free].length, CELLS);
   const full = weave(await snapshot(['126824997119\t1798320000\t/System/foo'], 0));
   assert.equal(full.stitches.length, CELLS);

@@ -7,6 +7,8 @@ export const ROPE_NODES = 64,
   ROPE_ROWS = 24,
   ROPE_ALONG = 720;
 
+export const UNDYED = '#f1e8d6'; // wool before anybody knows what it is
+
 const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 #define PI 3.14159265
@@ -14,7 +16,10 @@ uniform mat4 u_mvp; uniform mat4 u_sun; uniform vec3 u_light;
 uniform vec2 u_cell; uniform float u_time; uniform float u_round; uniform float u_still;
 uniform vec4 u_part[${MAX_PARTS}];   // unpicked stitches, picked out 0..1, thinness 0..1, is running
 uniform vec4 u_kind[${MAX_PARTS}];   // radius, hair length, disorder, light let through
-uniform float u_morph; uniform float u_quiet; uniform float u_monthSel; uniform float u_airMonth; uniform float u_growth[${MAX_PARTS}]; uniform float u_cast;
+uniform float u_cast;                // how many stitches are on, counted from the hem, there and back
+uniform vec2 u_dye;                  // how far colour has climbed from the hem (0..1), and 1 when it is still climbing
+uniform vec3 u_undyed; uniform float u_since; uniform float u_fresh[${MAX_PARTS}];
+uniform float u_morph; uniform float u_quiet; uniform float u_monthSel; uniform float u_airMonth;
 uniform sampler2D u_disp; uniform sampler2D u_glow;
 uniform vec3 u_lamp;
 const vec2 GRID = vec2(${COLS}., ${ROWS}.);
@@ -34,6 +39,14 @@ vec2 place(vec2 g){
   }
   return p;
 }
+float castAt(vec2 cell){ float r = GRID.y-1.-cell.y; return r*GRID.x+(mod(r,2.) < .5 ? cell.x : GRID.x-1.-cell.x); }
+float dyed(vec2 cell, float seed){
+  if(u_dye.y < .5) return 1.;
+  float up = (GRID.y-cell.y)/GRID.y, x = cell.x;
+  float wick = .045*sin(x*.31+1.3)+.03*sin(x*.83+4.)+.018*sin(x*2.1)+(seed-.5)*.05;
+  return smoothstep(0.,.07,u_dye.x*1.22-.08-up+wick);
+}
+float dim(float order, float part_lit, float fresh){ return max(u_quiet*(1.-part_lit), u_since*.84*step(fresh,order)); }
 float breath(vec2 p){ return u_still*(3.2*sin(p.y*.011+u_time*.8+sin(p.x*.013))+1.6*sin(p.x*.021-u_time*.6)); }
 `;
 
@@ -45,14 +58,16 @@ layout(location=3) in vec4 i_wool;   // colour, 1 knit or 0 purl
 struct Yarn { vec3 pos; vec3 T; vec3 N; vec3 B; float r; vec2 g; float depth; bool gone; };
 float eased(float x){ return x<.5?4.*x*x*x:1.-pow(-2.*x+2.,3.)*.5; }
 Yarn yarn(float s){
-  Yarn y; int k = int(i_who.x); vec4 st = u_part[k], kind = u_kind[k]; float seed = i_who.z;
+  Yarn y; int k = int(i_who.x); vec4 st = u_part[k]; float seed = i_who.z, wet = dyed(i_seat.xy,seed);
+  vec4 kind = mix(vec4(.212,.8,0.,0.),u_kind[k],wet);
   float left = i_who.y - st.x;
-  y.gone = left < 0. || i_seat.y < u_cast;
+  float on = u_cast-castAt(i_seat.xy);
+  y.gone = left < 0. || on < 0.;
   float wait = (i_seat.w/GRID.y)*.55 + seed*.18;
   float m = eased(clamp((u_morph*1.73-wait)/1., 0., 1.));
   float fly = sin(m*PI);
-  float loose = st.w*exp(-max(left,0.)/7.);
-  float side = mix(i_wool.w*2.-1., 1., step(.5,m));
+  float loose = st.w*exp(-max(left,0.)/7.) + (u_cast < 6399. ? 1.1*exp(-max(on,0.)/16.) : 0.);
+  float side = mix(mix(1.,i_wool.w*2.-1.,step(.5,wet)), 1., step(.5,m));
   vec2 c = u_cell; float t = s*2.*PI;
   float h = (.86 + loose*.35)*c.y, ax = .205*c.x, dz = .165*c.x*side;
   vec3 p = vec3((s-.5)*c.x + ax*sin(2.*t), -h*cos(t), -dz*cos(2.*t));
@@ -112,11 +127,10 @@ void main(){
   Yarn y = yarn(a_ring.x); float th = a_ring.y*2.*PI;
   if(y.gone){ gl_Position = vec4(2.,2.,2.,1.); return; }
   vec3 n = cos(th)*y.N + sin(th)*y.B; v_pos = y.pos + n*y.r;
-  v_n = n; v_t = y.T; v_col = i_wool.rgb; v_uv = vec2(a_ring.x, a_ring.y); v_g = y.g/GRID; v_seed = i_who.z;
+  float wet = dyed(i_seat.xy,i_who.z); v_n = n; v_t = y.T; v_col = mix(u_undyed,i_wool.rgb,wet)*(1.-.35*wet*(1.-wet)*4.); v_uv = vec2(a_ring.x, a_ring.y); v_g = y.g/GRID; v_seed = i_who.z;
   int k = int(i_who.x);
   float inMonth = u_monthSel < 0. ? 1. : step(abs(i_who.w-u_monthSel), .5);
-  float hush = mix(u_quiet*(1.-u_part[k].y), .62*(1.-inMonth), step(.5,u_morph));
-  if(u_growth[k]>=0.) hush=step(u_growth[k],i_who.y)*.95;
+  float hush = mix(dim(i_who.y,u_part[k].y,u_fresh[k]), .62*(1.-inMonth), step(.5,u_morph));
   v_mix = vec4(clamp(.62+.42*y.depth+dot(n,vec3(0.,0.,.35)),0.,1.), hush, max(u_kind[k].w,u_part[k].z), u_part[k].y);
   gl_Position = u_mvp*vec4(v_pos,1.);
 }`,
@@ -160,9 +174,8 @@ void main(){
   vec4 a = u_mvp*vec4(p,1.), z = u_mvp*vec4(q,1.); vec2 s = (z.xy/z.w-a.xy/a.w)/u_px; s = normalize(s+1e-5);
   a.xy += vec2(-s.y,s.x)*edge*u_px*mix(.62,.3,u)*a.w; gl_Position = a;
   float inMonth = u_monthSel < 0. ? 1. : step(abs(i_who.w-u_monthSel), .5);
-  float hush = mix(u_quiet*(1.-u_part[k].y), .62*(1.-inMonth), step(.5,u_morph));
-  if(u_growth[k]>=0.) hush=step(u_growth[k],i_who.y)*.95;
-  v_g = y.g/GRID; v_c = vec4(i_wool.rgb*1.15+.05, (.60-.46*u)*(1.-.7*hush));
+  float hush = mix(dim(i_who.y,u_part[k].y,u_fresh[k]), .62*(1.-inMonth), step(.5,u_morph));
+  v_g = y.g/GRID; v_c = vec4(mix(u_undyed,i_wool.rgb,dyed(i_seat.xy,i_who.z))*1.15+.05, (.60-.46*u)*(1.-.7*hush));
 }`,
     `${COMMON}${LIGHTING} in vec4 v_c; in vec2 v_g; out vec4 o;
 void main(){ vec4 g = texture(u_glow,v_g); vec3 c = v_c.rgb*(.85*vec3(1.05,1.,.93)+u_lamp*(g.r*1.9+g.g*.3)); o = vec4(finish(c),1.)*v_c.a; }`,
@@ -181,9 +194,10 @@ vec3 trefoil(float t){ return vec3(sin(t)+2.*sin(2.*t), cos(t)-2.*cos(2.*t), -1.
 void main(){
   int k = int(i_who.x); float t = a_ring.x*2.*PI, th = a_ring.y*2.*PI, a = i_who.z*6.28, size = u_cell.x*i_who.y
 #ifndef BOBBLE
-    *(1.-smoothstep(.05,.5,u_morph))
+    *(1.-smoothstep(.05,.5,u_morph))*step(u_part[k].x,i_who.w)
 #endif
     ;
+  size *= step(castAt(floor(i_seat.xy+.5)),u_cast)*dyed(floor(i_seat.xy+.5),i_who.z);
   if(size < .01){ gl_Position = vec4(2.,2.,2.,1.); return; }
   mat2 R = mat2(cos(a),sin(a),-sin(a),cos(a));
   vec2 g = i_seat.xy+.5, q = place(g); float drop = 0.;
@@ -203,11 +217,10 @@ void main(){
 #ifdef SHADOW
   gl_Position = u_sun*vec4(w,1.);
 #else
-  v_pos=w; v_n=n; v_col=i_wool.rgb; v_uv=a_ring; v_g=g/GRID; v_hush=u_quiet*(1.-u_part[k].y)*(1.-step(.5,u_morph));
+  v_pos=w; v_n=n; v_col=i_wool.rgb; v_uv=a_ring; v_g=g/GRID; v_hush=dim(i_who.w,u_part[k].y,u_fresh[k])*(1.-step(.5,u_morph));
 #ifdef BOBBLE
   if(u_monthSel >= 0. && u_morph > .5) v_hush = .62-.62*step(abs(u_airMonth-u_monthSel),.5);
 #endif
-  if(u_growth[k]>=0.) v_hush=step(u_growth[k],i_who.w)*.95;
   gl_Position=u_mvp*vec4(w,1.);
 #endif
 }`,
@@ -225,7 +238,7 @@ void main(){ vec3 n = normalize(v_n); float q = v_uv.y*18.85+v_uv.x*150., s = si
     `${COMMON}
 layout(location=0) in vec2 a_ring; uniform sampler2D u_rope; uniform vec4 u_ropeInfo[${ROPE_ROWS}]; uniform vec4 u_ropeCol[${ROPE_ROWS}];
 #ifndef SHADOW
-out vec3 v_pos,v_n,v_col; out vec2 v_uv;
+out vec3 v_pos,v_n,v_col; out vec2 v_uv; flat out float v_rod;
 #endif
 vec3 node(int i,int n){ return texelFetch(u_rope,ivec2(clamp(i,0,n-1),gl_InstanceID),0).xyz; }
 vec3 at(float s,int n){ float x = clamp(s,0.,1.)*float(n-1); int i = int(min(floor(x),float(n-2))); float f = x-float(i);
@@ -234,25 +247,27 @@ void main(){
   vec4 info = u_ropeInfo[gl_InstanceID]; int n = int(info.x); float r = info.y;   // nodes, radius, length, flow
   if(n < 2){ gl_Position = vec4(2.,2.,2.,1.); return; }
   float s = a_ring.x, e = .002, th = a_ring.y*2.*PI;
-  float L = info.z, k = .42/r, amp = u_ropeCol[gl_InstanceID].w*r*smoothstep(0.,.02,s);
+  float L = info.z, k = .42/r, rod = step(u_ropeCol[gl_InstanceID].w,-.5), amp = max(0.,u_ropeCol[gl_InstanceID].w)*r*smoothstep(0.,.02,s);
   vec3 p0 = at(s,n), d0 = at(s+e,n)-at(s-e,n); vec3 T0 = normalize(d0+vec3(1e-5,0.,0.));
   vec3 S = normalize(cross(T0,vec3(0.,0.,1.))+vec3(1e-5)), U = cross(S,T0);
   float ph = s*L*k-info.w; vec3 p = p0+amp*(S*sin(ph)+U*.55*cos(ph*2.));
   vec3 T = normalize(T0+amp*k*(S*cos(ph)-U*1.1*sin(ph*2.)));
   vec3 B = normalize(cross(T,vec3(.01,.02,1.))), N = cross(B,T), nn = cos(th)*N+sin(th)*B;
-  float cut = min(s,1.-s)*L/(r*1.1), fray = (1.+.35*smoothstep(4.,1.,cut))*sqrt(clamp(cut*(2.-min(cut,1.)),0.,1.)); vec3 w = p+nn*r*fray;
+  float cut = min(s,1.-s)*L/(r*1.1), fray = (1.+.35*smoothstep(4.,1.,cut))*sqrt(clamp(cut*(2.-min(cut,1.)),0.,1.)); if(rod > .5) fray = clamp((1.-s)*L/(r*9.),.0,1.)*mix(2.3,1.,smoothstep(1.5,1.9,s*L/r)); vec3 w = p+nn*r*fray;
 #ifdef SHADOW
   gl_Position = u_sun*vec4(w,1.);
 #else
-  v_pos=w; v_n=nn; v_col=u_ropeCol[gl_InstanceID].rgb; v_uv=vec2(s*L/r,a_ring.y); gl_Position=u_mvp*vec4(w,1.);
+  v_pos=w; v_n=nn; v_col=u_ropeCol[gl_InstanceID].rgb; v_uv=vec2(s*L/r,a_ring.y); v_rod=rod; gl_Position=u_mvp*vec4(w,1.);
 #endif
 }`,
     `${COMMON}${LIGHTING}
 #ifdef SHADOW
 void main(){}
 #else
-in vec3 v_pos,v_n,v_col; in vec2 v_uv; out vec4 o;
-void main(){ vec3 n = normalize(v_n); float q = v_uv.y*18.85+v_uv.x*1.6, s = sin(q); n = normalize(n+normalize(cross(n,vec3(.1,.2,1.)))*cos(q)*.4);
+in vec3 v_pos,v_n,v_col; in vec2 v_uv; flat in float v_rod; out vec4 o;
+void main(){ vec3 n = normalize(v_n);
+  if(v_rod > .5){ float sh = lit(v_pos,.002), hi = pow(max(0.,dot(n,normalize(u_light+vec3(0.,0.,1.)))),60.); o = vec4(finish(v_col*(.30+1.25*max(0.,dot(n,u_light))*mix(.4,1.,sh))+hi*.9*sh+v_col*.35*pow(1.-max(n.z,0.),2.)),1.); return; }
+  float q = v_uv.y*18.85+v_uv.x*1.6, s = sin(q); n = normalize(n+normalize(cross(n,vec3(.1,.2,1.)))*cos(q)*.4);
   vec3 c = wool(v_col*(.82+.24*s),n,1.,lit(v_pos,.002),vec3(.06),vec2(0.)); o = vec4(finish(c),1.); }
 #endif`,
   ],

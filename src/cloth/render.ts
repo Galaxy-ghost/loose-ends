@@ -8,13 +8,17 @@ import {
   ROPE_NODES,
   ROPE_ROWS,
   SHADERS,
+  UNDYED,
 } from './shaders.ts';
 import type { Cloth } from './weave.ts';
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 type Mesh = { vao: WebGLVertexArrayObject; n: number };
 type Floats = Float32Array<ArrayBuffer>;
-interface Frame {
+export interface Frame {
+  over?: boolean;
+  dye?: number[];
+  since?: number;
   mvp: Floats;
   light: Floats;
   cell: number[];
@@ -36,7 +40,12 @@ interface Frame {
   growth: Floats;
   cast: number;
 }
-export type Renderer = NonNullable<ReturnType<typeof create>>;
+export type Fabric = Pick<Cloth, 'stitches' | 'knots' | 'bobbles' | 'last'>;
+export interface Renderer {
+  flat: boolean;
+  load: (cloth: Fabric) => void;
+  draw: (frame: Frame) => void;
+}
 export const linear = (hex: string) =>
   [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
@@ -175,7 +184,7 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     knots = 0,
     bobbles = 0,
     last = 0;
-  function load(cloth: Pick<Cloth, 'stitches' | 'knots' | 'bobbles' | 'last'>) {
+  function load(cloth: Fabric) {
     stitches = cloth.stitches.length;
     knots = cloth.knots.length;
     bobbles = cloth.bobbles.length;
@@ -217,7 +226,7 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
           k.part,
           k.same ? 0.78 : 1.1 + k.seed * 0.7,
           k.same ? 0.1 : k.seed,
-          1e6,
+          k.order,
           ...linear(KNOT_WOOL[tangled.indexOf(k.part) % 3]),
           1,
         ],
@@ -297,7 +306,8 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
   }
 
   const G = linear(ground),
-    L = linear(lamp);
+    L = linear(lamp),
+    U = linear(UNDYED);
   const upload = (
     unit: number,
     w: number,
@@ -359,7 +369,10 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
       gl.uniform1f(at.u_morph || null, s.morph);
       gl.uniform1f(at.u_quiet || null, s.quiet);
       gl.uniform1f(at.u_monthSel || null, s.monthSel);
-      gl.uniform1fv(at.u_growth ?? null, s.growth);
+      gl.uniform1fv(at.u_fresh ?? null, s.growth);
+      gl.uniform1f(at.u_since ?? null, s.since ?? 0);
+      gl.uniform2fv(at.u_dye ?? null, s.dye ?? [1, 0]);
+      gl.uniform3fv(at.u_undyed ?? null, U);
       gl.uniform1f(at.u_cast ?? null, s.cast);
       gl.uniform1f(at.u_airMonth || null, last);
       gl.uniform1i(at.u_disp || null, 0);
@@ -401,18 +414,20 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     gl.bindTexture(gl.TEXTURE_2D, shadowTex);
 
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    let at = use(prog.ground);
-    gl.depthMask(false);
-    gl.uniform3fv(at.u_ground, G);
-    gl.uniform4f(at.u_phone, hw + 4, hh + 4, s.round + 4, s.framed ? 1 : 0);
-    gl.uniformMatrix4fv(at.u_inv, false, invert(s.mvp));
-    gl.uniform4fv(at.u_balls, s.balls.place);
-    gl.bindVertexArray(m.quad.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthMask(true);
-    if (s.framed) {
-      at = use(prog.metal);
+    gl.clear(s.over ? gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!s.over) {
+      const at = use(prog.ground);
+      gl.depthMask(false);
+      gl.uniform3fv(at.u_ground, G);
+      gl.uniform4f(at.u_phone, hw + 4, hh + 4, s.round + 4, s.framed ? 1 : 0);
+      gl.uniformMatrix4fv(at.u_inv, false, invert(s.mvp));
+      gl.uniform4fv(at.u_balls, s.balls.place);
+      gl.bindVertexArray(m.quad.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.depthMask(true);
+    }
+    if (s.framed && !s.over) {
+      const at = use(prog.metal);
       gl.uniform4f(at.u_frame, hw + 5, hh + 5, s.round + 6, 4.5);
       for (const bar of [
         [0, 0, 0, 0],
@@ -431,7 +446,7 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     many(m.knot, knots);
     use(prog.bobble);
     many(m.bobble, bobbles);
-    at = use(prog.ball);
+    const at = use(prog.ball);
     for (let i = 0; i < MAX_PARTS; i++)
       if (s.balls.place[i * 4 + 3] > 1) {
         gl.uniform4fv(at.u_ball, s.balls.place.subarray(i * 4, i * 4 + 4));
@@ -446,9 +461,11 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     many(m.hair, stitches);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.disable(gl.DEPTH_TEST);
-    use(prog.veil);
-    gl.bindVertexArray(m.card.vao);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!s.over) {
+      use(prog.veil);
+      gl.bindVertexArray(m.card.vao);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     // Light passing through a large gap must not wash out the loose end in front of it.
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
@@ -456,5 +473,5 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     rope(use(prog.rope), m.rope);
     gl.bindVertexArray(null);
   }
-  return { draw, load };
+  return { draw, load, flat: false };
 }

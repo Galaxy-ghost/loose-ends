@@ -132,14 +132,14 @@ const YARN: Record<string, Pattern> = {
   iconcache: { base: '#3d3f47', knit: (c, r) => ICON(c, r) === 'x' && { color: '#737784' } },
 };
 
-const dyes = {
-  keep: ['#182a72', '#0b5a4a', '#0e4a66', '#12663a', '#2c2a78', '#3a2468'],
-  pour: ['#f03a1f', '#ff4f8b', '#ffb000', '#e3177a', '#00b3b0', '#1f93ff'],
-  melt: ['#cdbdf0', '#d3dccb', '#f3c9cf'],
-  stuck: ['#4a2a38', '#3d3f47', '#33282b'],
+const DYES = {
+  keep: ['#1d5b6e', '#5a2a5e', '#23306e', '#17594a', '#6b3a2e', '#3f4a1f'],
+  pour: ['#ff5a36', '#ff7ab0', '#ffc53a', '#27c4b0', '#3f9dff'],
+  melt: ['#d8cdf2', '#d6e2d0', '#f5d6d2', '#cfe3ea'],
+  stuck: ['#463036', '#3a3d46', '#4a3d2c'],
 };
-const motifs = [SUMMIT, BUBBLE, TICKS, ICON, MORSE];
-
+const hash = (t: string) =>
+  [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 export function patternId(id: string) {
   switch (id.toLowerCase()) {
     case 'applications:com.burbn.instagram:cache':
@@ -159,14 +159,28 @@ export function patternId(id: string) {
 
 export function pattern({ id, fate }: Pick<Piece, 'id' | 'fate'>): Pattern {
   if (fate === 'free') return { base: '#ffffff' };
-  if (id === 'unexplained') return { base: '#dad4c7' };
+  if (id === 'unexplained') return { base: '#d9ccb4' };
   const known = YARN[patternId(id)];
   if (known) return known;
-  let seed = 0;
-  for (const ch of id) seed = (Math.imul(31, seed) + ch.charCodeAt(0)) >>> 0;
-  const palette = dyes[fate],
-    base = palette[seed % palette.length];
-  const motif = motifs[(seed >>> 8) % motifs.length];
-  const color = { keep: '#70abb9', pour: '#ffd590', melt: '#ae88ad', stuck: '#946e7d' }[fate];
-  return { base, knit: (c, r) => motif(c, r) !== '.' && { type: PURL, color } };
+  const h = hash(id),
+    dyes = DYES[fate],
+    base = dyes[h % dyes.length],
+    n = parseInt(base.slice(1), 16);
+  const pale =
+    '#' +
+    [16, 8, 0]
+      .map((b) =>
+        Math.round(((n >> b) & 255) * 0.62 + 255 * 0.38)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('');
+  const charts: ((c: number, r: number) => boolean)[] = [
+    (c, r) => (c + r) % 7 === 0,
+    (c, r) => r % 6 === 0 && c % 2 === 0,
+    (c, r) => (c * 2 + r * 3) % 13 === 0,
+    (c, r) => Math.abs((c % 10) - 5) === r % 6,
+  ];
+  const on = charts[(h >>> 8) % charts.length];
+  return { base, knit: (c, r) => on(c, r) && { color: pale } };
 }

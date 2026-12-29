@@ -1,4 +1,4 @@
-import { CELLS, COLS, MAX_PARTS, ROWS } from '../cloth/pieces.ts';
+import { CELLS, COLS, MAX_PARTS } from '../cloth/pieces.ts';
 import type { Renderer } from '../cloth/render.ts';
 import type { Camera } from './camera.ts';
 import { illumination } from './glow.ts';
@@ -114,7 +114,8 @@ export function animate(
       balls: wool.balls,
       shadowSize: view.shadow,
       growth: scene.growth,
-      cast: casting === null ? 0 : ROWS - Math.round(ROWS * casting),
+      since: Number(scene.growth[0] >= 0),
+      cast: casting === null ? CELLS : Math.floor(CELLS * casting),
     });
     slow = slow * 0.96 + (dt > 0.024 ? 0.04 : 0);
     if (slow > 0.7 && scene.quality > 0.55 && scene.time > 3) {
