@@ -1,4 +1,5 @@
 import { Applications } from './containers.ts';
+import { MAX_GROUPS } from './input.ts';
 import type { Deposit, FileSample } from './phone.ts';
 import { app, folderPlace, knownPlace, type Place } from './places.ts';
 
@@ -60,6 +61,22 @@ interface Bucket {
   purgeable: boolean;
 }
 
+const otherFiles: Place = {
+  id: 'other-files',
+  title: 'Other files',
+  bar: 'system-data',
+  owner: { kind: 'ios' },
+  fate: 'keep',
+  remedy: null,
+};
+const otherApps: Place = {
+  ...otherFiles,
+  id: 'other-apps',
+  title: 'Other app files',
+  bar: 'apps',
+  owner: app('other apps', null),
+};
+
 export function deposits() {
   const apps = new Applications();
   const buckets = new Map<string, Bucket>();
@@ -73,7 +90,7 @@ export function deposits() {
       const [, copy, raw] = discarded;
       const key = `discarded:${raw}`;
       return {
-        key,
+        key: `${key}/${copy}`,
         copy,
         resolve: (): Place => {
           const name = apps.displayName(raw);
@@ -102,14 +119,23 @@ export function deposits() {
   function add(path: string, bytes: number, writtenAt: number, purgeable: boolean) {
     const source = classify(path);
     if (!bytes && path.endsWith('/')) return;
-    const key = source.key + (purgeable ? ':purgeable' : '');
+    const suffix = purgeable ? ':purgeable' : '';
+    let { key, resolve, copy } = source;
+    key += suffix;
+    // Fixed places, including the iOS hem, can still appear after the limit.
+    if (buckets.size >= MAX_GROUPS && source.key.includes(':') && !buckets.has(key)) {
+      const other = resolve().bar === 'apps' ? otherApps : otherFiles;
+      key = other.id + suffix;
+      resolve = () => other;
+      copy = undefined;
+    }
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = { resolve: source.resolve, totals: new Totals(), purgeable };
+      bucket = { resolve, totals: new Totals(), purgeable };
       buckets.set(key, bucket);
     }
     bucket.totals.add(path, bytes, writtenAt);
-    if (source.copy) bucket.totals.copies.add(source.copy);
+    if (copy) bucket.totals.copies.add(copy);
   }
 
   function finish() {

@@ -1,3 +1,4 @@
+import { MAX_GROUPS } from './input.ts';
 import { app, type Place } from './places.ts';
 
 type Kind = 'applications' | 'groups' | 'plugins';
@@ -106,7 +107,12 @@ export class Applications {
       const lower = folder.toLowerCase();
       const previous = this.names.get(lower);
       if (previous && previous.uuid !== uuid) this.names.set(lower, null);
-      else if (previous === undefined && lower !== 'app' && lower !== 'runner')
+      else if (
+        previous === undefined &&
+        this.names.size < MAX_GROUPS &&
+        lower !== 'app' &&
+        lower !== 'runner'
+      )
         this.names.set(lower, { name: shortName(folder), uuid });
       return {
         key: id,
@@ -133,7 +139,7 @@ export class Applications {
     let container = this.containers.get(uuid);
     if (!container) {
       container = { kind, uuid, bundle: null, rank: 0 };
-      this.containers.set(uuid, container);
+      if (this.containers.size < MAX_GROUPS) this.containers.set(uuid, container);
     }
     identify(container, relative);
     const cache = /^(Library\/Caches|tmp)(\/|$)/.test(relative);
