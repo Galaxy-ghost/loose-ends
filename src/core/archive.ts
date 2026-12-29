@@ -1,5 +1,7 @@
+import { BlobReader, type FileEntry, ZipReader } from '@zip.js/zip.js/index-native.js';
+
 const blockSize = 512;
-const wrongFile = 'Choose a FilesystemMeta .fsmeta.tgz or its unpacked .tar archive.';
+const wrongFile = 'Choose a FilesystemMeta .tgz, .tar, .zip or .fslisting file.';
 const decoder = new TextDecoder();
 
 class Input {
@@ -80,7 +82,7 @@ function field(header: Uint8Array, start: number, length: number) {
     .trim();
 }
 
-export async function* archive(blob: Blob) {
+async function* tarEntries(blob: Blob) {
   if (blob.size < 2) throw new Error(wrongFile);
   const input = new Input(blob.stream());
   try {
@@ -108,4 +110,52 @@ export async function* archive(blob: Blob) {
   } finally {
     await input.cancel();
   }
+}
+
+async function* streamChunks(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      yield value;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+async function* unzip(entry: FileEntry) {
+  if (entry.encrypted) throw new Error('Choose a ZIP without a password.');
+  const pipe = new TransformStream<Uint8Array, Uint8Array>();
+  const writing = entry.getData(pipe.writable).catch(async (error) => {
+    await pipe.writable.abort(error).catch(() => {});
+    return error;
+  });
+  yield* streamChunks(pipe.readable);
+  const error = await writing;
+  if (error instanceof Error) throw error;
+}
+
+async function* zipEntries(blob: Blob) {
+  const zip = new ZipReader(new BlobReader(blob), { useWebWorkers: false, checkSignature: true });
+  try {
+    for await (const entry of zip.getEntriesGenerator()) {
+      const name = entry.filename.split('/').pop();
+      if (!name || entry.directory || name.startsWith('._')) continue;
+      yield { name, size: entry.uncompressedSize, chunks: unzip(entry) };
+    }
+  } finally {
+    await zip.close();
+  }
+}
+
+export async function* archive(blob: Blob) {
+  const prefix = decoder.decode(await blob.slice(0, 32).arrayBuffer());
+  if (prefix.startsWith('PK\x03\x04')) yield* zipEntries(blob);
+  else if (prefix.startsWith('Version:')) {
+    const name =
+      blob instanceof File && blob.name.endsWith('.fslisting') ? blob.name : 'device.fslisting';
+    yield { name, size: blob.size, chunks: streamChunks(blob.stream()) };
+  } else yield* tarEntries(blob);
 }

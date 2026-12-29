@@ -45,7 +45,7 @@ class Totals {
         (a, b) => a.month - b.month,
       ),
       largest: this.largest,
-      ...(this.copies.size ? { copies: this.copies.size } : {}),
+      copies: this.copies.size || null,
     };
   }
 }
@@ -79,7 +79,7 @@ export function deposits() {
             bar: 'system-data',
             owner: app(name, raw.includes('.') ? raw : null),
             fate: 'stuck',
-            remedy: 'erase-restore',
+            remedy: 'update-ios',
           };
         },
       };
@@ -91,7 +91,9 @@ export function deposits() {
     )
       return { key: match.key, resolve: () => apps.place(match.container, match.cache) };
     const place = match?.place ?? knownPlace(path) ?? folderPlace(path);
-    return { key: place.id, resolve: () => place };
+    const copy =
+      place.id === 'airpods-firmware' ? path.split('/uarpd/assets/')[1].split('/', 1)[0] : undefined;
+    return { key: copy ? `${place.id}:${copy}` : place.id, copy, resolve: () => place };
   }
 
   function add(path: string, bytes: number, writtenAt: number, purgeable: boolean) {
@@ -108,6 +110,34 @@ export function deposits() {
   }
 
   function finish() {
+    // Accessory updates share this location. Compare the largest payload in each folder
+    // so unrelated downloads and sidecars do not inflate the repeated update count.
+    const firmware = new Map<string, Bucket[]>();
+    for (const [key, bucket] of buckets) {
+      if (!key.startsWith('airpods-firmware:')) continue;
+      const file = bucket.totals.largest[0];
+      if (!file) continue;
+      const signature = `${file.bytes}/${file.path.split('/').pop()}`;
+      const matching = firmware.get(signature) ?? [];
+      matching.push(bucket);
+      firmware.set(signature, matching);
+    }
+    const mostFrequent = [...firmware.values()].sort((a, b) => b.length - a.length)[0];
+    for (const group of firmware.values()) {
+      if (group === mostFrequent && group.length > 1) continue;
+      for (const bucket of group) {
+        bucket.totals.copies.clear();
+        bucket.resolve = () => ({
+          id: 'accessory-updates',
+          title: 'Accessory updates',
+          bar: 'system-data',
+          fate: 'keep',
+          owner: { kind: 'ios' },
+          remedy: null,
+        });
+      }
+    }
+
     // Ownership clues often occur after the files, and two containers can share a bundle.
     const groups = new Map<string, { place: Place; totals: Totals }>();
     for (const bucket of buckets.values()) {

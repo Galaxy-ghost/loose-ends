@@ -22,6 +22,8 @@ export async function readListing(
   add: AddEntry,
   progress: (rows: number) => void,
 ) {
+  let capacity = NaN,
+    free = NaN;
   let columns: string[] = [];
   let rows = 0,
     bytes = 0;
@@ -33,7 +35,9 @@ export async function readListing(
     ended = false;
   await readLines(chunks, (line) => {
     if (!started) {
-      if (line === '<BEGIN>') {
+      if (line.startsWith('Total:')) capacity = Number(line.slice(6).trim());
+      else if (line.startsWith('Free:')) free = Number(line.slice(5).trim());
+      else if (line === '<BEGIN>') {
         path = columns.indexOf('Path');
         size = columns.indexOf('Size-On-Disk');
         time = columns.indexOf('mtime');
@@ -74,5 +78,5 @@ export async function readListing(
   });
   if (!ended) throw new Error(`Incomplete filesystem listing in ${name}.`);
   progress(rows);
-  return { name, rows, bytes };
+  return { name, rows, bytes, capacity, free };
 }

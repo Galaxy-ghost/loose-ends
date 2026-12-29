@@ -12,6 +12,24 @@ export type Fate =
 /** The bar in Settings > General > iPhone Storage that Apple counts these bytes under. */
 export type Bar = 'ios' | 'system-data' | 'apps' | 'media';
 
+export type Remedy =
+  | 'update-ios'
+  | 'restart'
+  | 'erase-restore'
+  | 'keep-messages'
+  | 'clear-safari'
+  | 'reinstall-app'
+  | 'apple-intelligence'
+  | 'wallpaper-shuffle'
+  | 'music-downloads'
+  | 'ios-update-file'
+  | 'voices'
+  | 'offline-maps'
+  | 'podcasts'
+  | 'recently-deleted-photos'
+  | 'mail-reinstall'
+  | 'airpods-forget';
+
 export type Owner =
   | { readonly kind: 'ios' }
   | { readonly kind: 'app'; readonly name: string; readonly bundleId: string | null }
@@ -38,28 +56,32 @@ export interface Deposit {
   readonly owner: Owner;
   readonly bar: Bar;
   readonly fate: Fate;
+  /** Upper bound on space recovered by deletion. Clones can share physical blocks. */
   readonly bytes: number;
   readonly files: number;
   readonly months: readonly MonthLayer[];
   /** Largest files first, at most eight. */
   readonly largest: readonly FileSample[];
-  /** Distinct discarded cache directories. */
-  readonly copies?: number;
+  /** Sibling copy folders inferred from listing metadata. The file contents are unavailable. */
+  readonly copies: number | null;
   /** Key into the remedy table, or null when there is nothing to do. */
-  readonly remedy: string | null;
+  readonly remedy: Remedy | null;
 }
 
 export interface Phone {
   readonly model: string | null;
   readonly system: string | null;
-  /** Unix seconds. */
+  /** Unix seconds. Zero when the export has no capture time. */
   readonly takenAt: number;
   readonly capacity: number;
+  /** The snapshot's own free-space reading, independent of listed file sizes. */
   readonly free: number;
   /** Largest first. */
   readonly deposits: readonly Deposit[];
-  /** Signed difference. Clones and repeated mounts can make it negative. */
+  /** Reported used space beyond what the listings account for. */
   readonly unexplained: number;
+  /** Listed bytes above reported use. Clones and repeated mounts can contribute. */
+  readonly listedExcess: number;
   /** Listing entries, including directory rows. */
   readonly fileCount: number;
   readonly volumes: readonly Volume[];

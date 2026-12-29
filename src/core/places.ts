@@ -14,10 +14,19 @@ const mail = app('Mail', 'com.apple.mobilemail');
 const podcasts = app('Podcasts', 'com.apple.podcasts');
 const books = app('Books', 'com.apple.iBooks');
 
-type Rule = [RegExp, string, string, Bar, Exclude<Fate, 'melt'>, string | null, Owner];
+type Rule = [RegExp, string, string, Bar, Exclude<Fate, 'melt'>, Deposit['remedy'], Owner];
 
 // Match the variable part of the path after /private/var. The first match wins.
 const rules: Rule[] = [
+  [
+    /^\/db\/accessoryupdater\/uarpd\/assets\/([^/]+)\//,
+    'airpods-firmware',
+    'AirPods firmware copies',
+    'system-data',
+    'pour',
+    'airpods-forget',
+    ios,
+  ],
   [
     /\/Shared\/SystemGroup\/systemgroup\.com\.apple\.lsd\.iconscache(\/|$)/,
     'iconcache',
@@ -190,7 +199,7 @@ const rules: Rule[] = [
     'Music streaming cache',
     'system-data',
     'stuck',
-    'restart',
+    null,
     music,
   ],
   [
