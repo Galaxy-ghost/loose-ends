@@ -400,3 +400,72 @@ test('Only more than 100 unreadable rows above one percent reject a snapshot', a
   assert.equal((await withBadRows(101, 9999)).skippedRows, 101);
   await assert.rejects(withBadRows(101, 9998), { code: 'version' });
 });
+
+test('Bundle UUIDs stay distinct when names are generic or shared, even after late clues', async () => {
+  const bundles = '/private/var/containers/Bundle/Application/';
+  const data = '/private/var/mobile/Containers/Data/Application/';
+  const phone = await read(
+    new Blob([
+      listing([
+        ...['Runner', 'Runner', 'App', 'Atlas', 'ATLAS', 'Quill', 'Musically'].map((folder, i) =>
+          row(100 + i, 0, `${bundles}B${i}/${folder}.app/program`),
+        ),
+        ...[
+          'com.bank.app',
+          'io.dating.app',
+          'org.example.atlas',
+          'org.example.quill',
+          'com.zhiliaoapp.musically',
+        ].map((id, i) => row(10 + i, 0, `${data}D${i}/Library/Caches/${id}/file`)),
+        row(5, 0, `${bundles}B5/Quill.app/second`),
+      ]),
+    ]),
+  );
+  const apps = phone.deposits.filter((d) => d.id.startsWith('bundle:'));
+  assert.equal(apps.length, 7);
+  assert.equal(apps.find((d) => d.id === 'bundle:B5')?.bytes, 110);
+  assert.ok(apps.every((d) => !/^(App|Runner|Atlas)$/i.test(d.title)));
+  assert.deepEqual(
+    phone.deposits.filter((d) => d.fate === 'pour').map((d) => d.title),
+    [
+      'TikTok cache',
+      'Quill cache',
+      'org.example.atlas cache',
+      'io.dating.app cache',
+      'com.bank.app cache',
+    ],
+  );
+});
+
+test('Display names are bounded and paths and device names contain no control or bidi characters', async () => {
+  const name = 'A\u202e\u0000' + 'z'.repeat(900);
+  const phone = await read(
+    tar({
+      'device.fslisting': encode(
+        listing([
+          row(10, 0, `/private/var/containers/Bundle/Application/B/${name}.app/file\u0007`),
+          row(
+            4,
+            0,
+            `/private/var/mobile/Library/Caches/com.apple.cache_delete/com.apple.CacheDeleteAppContainerCaches.discardedCaches/U/${name}/file`,
+          ),
+          row(2, 0, '/private/var/mobile/Library/\u2066folder\u2069/photo'),
+        ]),
+      ),
+      'metadata.plist': new Uint8Array(
+        buildBinaryPlist({
+          MarketingName: 'i\u202ePhone',
+          OSVersion: 'iOS\u0007 27',
+          Volumes: { '/': { CapacityBytes: 8e9, FreeBytes: 5e9 } },
+        }),
+      ),
+    }),
+  );
+  assert.equal(phone.model, 'iPhone');
+  assert.equal(phone.system, 'iOS 27');
+  for (const d of phone.deposits) {
+    if (d.owner.kind === 'app') assert.equal(d.owner.name.length, 60);
+    assert.doesNotMatch(d.title, /[\p{Cc}\p{Bidi_Control}]/u);
+    assert.doesNotMatch(d.largest[0].path, /[\p{Cc}\p{Bidi_Control}]/u);
+  }
+});
