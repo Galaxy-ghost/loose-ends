@@ -494,3 +494,13 @@ test('Excess folders share leftovers without dropping bytes, dates or purgeable 
   for (const d of phone.deposits)
     assert.deepEqual(d.months, [{ month: 2026 * 12 + 11, bytes: d.bytes }]);
 });
+
+test('A renamed listing still reads, but an unrelated metadata file is not a snapshot', async () => {
+  const file = new File([listing([row(10, 0, '/System/file')])], 'renamed.txt');
+  assert.equal((await read(file)).fileCount, 1);
+  await assert.rejects(read(tar({ 'metadata.plist': encode('some other app') })), { code: 'wrong' });
+  await assert.rejects(
+    read(tar({ 'metadata.plist': new Uint8Array(buildBinaryPlist({ Title: 'Other' })) })),
+    { code: 'wrong' },
+  );
+});
