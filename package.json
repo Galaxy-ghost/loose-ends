@@ -1,0 +1,21 @@
+{
+  "name": "dregs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src tests",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "rork-plist": "^0.7.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

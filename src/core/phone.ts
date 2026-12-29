@@ -43,6 +43,8 @@ export interface Deposit {
   readonly months: readonly MonthLayer[];
   /** Largest files first, at most eight. */
   readonly largest: readonly FileSample[];
+  /** Distinct discarded cache directories. */
+  readonly copies?: number;
   /** Key into the remedy table, or null when there is nothing to do. */
   readonly remedy: string | null;
 }
@@ -56,7 +58,37 @@ export interface Phone {
   readonly free: number;
   /** Largest first. */
   readonly deposits: readonly Deposit[];
-  /** Used space that no listed file explains. Never hidden from the reader. */
+  /** Signed difference. Clones and repeated mounts can make it negative. */
   readonly unexplained: number;
+  /** Listing entries, including directory rows. */
   readonly fileCount: number;
+  readonly volumes: readonly Volume[];
+  readonly unnamedContainers: {
+    readonly applications: number;
+    readonly groups: number;
+    readonly plugins: number;
+  };
+  /** Separate iOS estimates. Do not add them to listed bytes or across urgency levels. */
+  readonly purgeEstimates: readonly PurgeEstimate[];
+  readonly appSizes: readonly AppSize[];
+}
+
+export interface Volume {
+  readonly name: string;
+  readonly mount: string | null;
+  readonly rows: number;
+  readonly bytes: number;
+}
+
+export interface PurgeEstimate {
+  readonly mount: string;
+  readonly urgency: string;
+  readonly services: Readonly<Record<string, number>>;
+}
+
+export interface AppSize {
+  readonly bundles: readonly string[];
+  readonly fixedSize: number | null;
+  readonly dataSize: number | null;
+  readonly bar: 'ios' | 'system-data' | 'apps';
 }
