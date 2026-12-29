@@ -13,10 +13,11 @@ export function summaryId(id: string) {
   return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
-export function summarize({ model, capacity, takenAt, deposits }: Phone) {
+export function summarize({ model, capacity, free, takenAt, deposits }: Phone) {
   return {
     model,
     capacity,
+    free,
     takenAt,
     deposits: deposits.map(({ id, title, bytes, bar }) => ({
       id: summaryId(id),

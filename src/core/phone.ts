@@ -59,6 +59,8 @@ export interface Deposit {
   /** Upper bound on space recovered by deletion. Clones can share physical blocks. */
   readonly bytes: number;
   readonly files: number;
+  /** Earliest write among nonempty files, in Unix seconds. */
+  readonly firstWrite: number;
   readonly months: readonly MonthLayer[];
   /** Largest files first, at most eight. */
   readonly largest: readonly FileSample[];

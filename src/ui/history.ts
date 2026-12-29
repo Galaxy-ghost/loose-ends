@@ -7,6 +7,9 @@ export function saved(): Summary | null {
     if (
       typeof data?.model === 'string' &&
       Number.isFinite(data.capacity) &&
+      Number.isFinite(data.free) &&
+      data.free >= 0 &&
+      data.free <= data.capacity &&
       Number.isFinite(data.takenAt) &&
       Array.isArray(data.deposits) &&
       data.deposits.every(

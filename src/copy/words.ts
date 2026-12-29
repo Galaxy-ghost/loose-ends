@@ -2,7 +2,7 @@ import type { Piece } from '../cloth/pieces.ts';
 import { finding } from '../core/finding.ts';
 import type { Deposit, Fate, Phone } from '../core/phone.ts';
 
-export const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
+export const gb = (bytes: number) => (bytes / 1e9).toFixed(bytes >= 100e9 ? 0 : 1);
 export function size(bytes: number) {
   if (bytes >= 50e6) return `${gb(bytes)} GB`;
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
@@ -11,7 +11,7 @@ export function size(bytes: number) {
 }
 export function units(capacity: number) {
   const sold = 2 ** Math.round(Math.log2(capacity / 1e9));
-  return `${sold / 128} GB per row`;
+  return sold === 64 ? 'half a GB' : `${sold / 128} GB`;
 }
 export const day = (seconds: number) =>
   new Date(seconds * 1000).toLocaleDateString('en-GB', {
@@ -76,7 +76,10 @@ export function headline(phone: Phone) {
         title: airpods
           ? 'copies of one AirPods update are in here'
           : `copies of a cache are in ${d.title}`,
-        facts: `${size(d.bytes)} in all. ${airpods && d.largest.length ? `Each update is ${Math.round(d.largest[0].bytes / 1e6)} MB. ` : ''}${hint}`,
+        facts:
+          airpods && d.largest.length
+            ? `${size(d.bytes)} of the same ${Math.round(d.largest[0].bytes / 1e6)} MB file, all since ${day(d.firstWrite)}. ${hint}`
+            : `${size(d.bytes)} in all. ${hint}`,
       };
     }
     case 'recent':

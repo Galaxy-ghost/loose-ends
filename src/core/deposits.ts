@@ -5,6 +5,7 @@ import { app, folderPlace, knownPlace, type Place } from './places.ts';
 class Totals {
   bytes = 0;
   files = 0;
+  firstWrite = Infinity;
   months = new Map<number, number>();
   largest: FileSample[] = [];
   copies = new Set<string>();
@@ -21,6 +22,7 @@ class Totals {
     this.bytes += bytes;
     this.files++;
     if (!bytes) return;
+    this.firstWrite = Math.min(this.firstWrite, writtenAt);
     const date = new Date(writtenAt * 1000);
     const month = date.getUTCFullYear() * 12 + date.getUTCMonth();
     this.months.set(month, (this.months.get(month) ?? 0) + bytes);
@@ -30,6 +32,7 @@ class Totals {
   merge(other: Totals) {
     this.bytes += other.bytes;
     this.files += other.files;
+    this.firstWrite = Math.min(this.firstWrite, other.firstWrite);
     for (const [month, bytes] of other.months)
       this.months.set(month, (this.months.get(month) ?? 0) + bytes);
     for (const file of other.largest) this.sample(file.path, file.bytes, file.writtenAt);
@@ -41,6 +44,7 @@ class Totals {
       ...place,
       bytes: this.bytes,
       files: this.files,
+      firstWrite: this.firstWrite,
       months: Array.from(this.months, ([month, bytes]) => ({ month, bytes })).sort(
         (a, b) => a.month - b.month,
       ),

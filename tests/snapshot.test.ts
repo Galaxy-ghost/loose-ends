@@ -169,6 +169,8 @@ test('The demo reports the repeated firmware and compares with 23 December throu
   assert.deepEqual(first?.reason, { kind: 'copies', count: 683 });
   assert.equal(first?.deposit.id, 'airpods-firmware');
   assert.equal(first?.deposit.files, 18891);
+  assert.equal(first?.deposit.firstWrite, Date.UTC(2026, 11, 24) / 1000);
+  assert.equal(summarize(older).free, older.free);
   assert.equal(first?.deposit.bytes, 12800000000);
   assert.equal(first?.deposit.remedy, 'airpods-forget');
   assert.equal(first?.deposit.largest.length, 8);
