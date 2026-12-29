@@ -37,7 +37,7 @@ export const fates: Record<Fate, string> = {
   melt: 'iOS can let go of this by itself when space runs low.',
   stuck: 'This is knotted. There is no switch in Settings to remove it.',
 };
-export function facts(d: Deposit) {
+function facts(d: Deposit) {
   const whose =
     d.owner.kind === 'you'
       ? 'Yours'

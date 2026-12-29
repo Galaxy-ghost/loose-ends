@@ -261,7 +261,7 @@ export function picture(
   return out;
 }
 
-export function maskWool(layer: Uint8ClampedArray, phone: Uint8ClampedArray) {
+function maskWool(layer: Uint8ClampedArray, phone: Uint8ClampedArray) {
   // Two private browsing reads can each shift a channel by two in opposite directions.
   for (let i = 0; i < layer.length; i += 4) {
     const red = Math.abs(layer[i] - phone[i]),

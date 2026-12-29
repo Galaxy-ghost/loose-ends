@@ -1,13 +1,13 @@
 <p align="center">
   <a href="https://galaxy-ghost.github.io/loose-ends/">
-    <img src="public/og.png" alt="A knitted example iPhone with a red headline counting 683 copies of one file." width="100%">
+    <img src="docs/loose-ends.webp" alt="A pointer pulls a loose white thread from a knitted iPhone. 683 white stitches come undone, a ball of wool grows beside the phone, and the free space goes from 2.3 to 15.1 GB. Then every other loose end comes out." width="100%">
   </a>
 </p>
 
 <h1 align="center">Your iPhone storage, as knitting</h1>
 
 <p align="center">
-  <a href="https://galaxy-ghost.github.io/loose-ends/"><b>Open Loose Ends</b></a> · <a href="README.zh-CN.md">中文</a>
+  <a href="https://galaxy-ghost.github.io/loose-ends/"><b>Open Loose Ends</b></a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
 Your iPhone says it is full, and the biggest bar is called System Data. Apple has a free diagnostic that lists every file behind that bar. Loose Ends reads the list and knits it. On a 128 GB phone, one row is one gigabyte.
@@ -49,7 +49,7 @@ The file lists the names of your apps and files, and sometimes phone numbers. It
 
 The browser reads your file locally. The published page sets `connect-src 'none'`. You can turn on Airplane Mode after the page loads and still read a file.
 
-The browser can save one summary without paths to compare with your next snapshot. Choose **Forget saved summary** in **List** to remove it. Your check marks are saved separately.
+The browser saves the last two summaries, without paths, to compare your snapshots. Choose **Forget saved summary** in **List** to remove both. Your check marks are saved separately.
 
 The picture shows the headline and the knitting. The tall version also shows totals. Neither version includes paths. App names appear only if you turn on **With names**.
 

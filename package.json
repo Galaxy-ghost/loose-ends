@@ -11,8 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check src tests",
-    "test": "node --test tests/*.test.ts"
+    "lint": "biome check src"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.31.0",

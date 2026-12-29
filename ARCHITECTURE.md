@@ -9,7 +9,7 @@ phone and handles input. All module paths below start in `src/`.
    `analyze.ts` to start a worker. Stop terminates that worker. Vite ships the
    worker code with the initial page so the next file also works offline.
 2. `worker.ts` calls `core/read.ts`. `archive.ts` opens a listing, tar, gzip or
-   zip. `metadata.ts` reads the volume and device records. `listing.ts` decodes
+   zip. `input.ts` cleans names, checks dates and names each kind of failure. `metadata.ts` reads the volume and device records. `listing.ts` decodes
    rows across chunk boundaries. The worker reports input bytes and entry counts.
 3. `deposits.ts` groups bytes on disk by owner and by what can happen to them.
    `places.ts` recognises paths. `containers.ts` resolves apps, sometimes from
@@ -39,12 +39,12 @@ phone and handles input. All module paths below start in `src/`.
 - Pulling is a rehearsal. Shared data can make the space recovered smaller
   than the sum of the file sizes.
 - No path is stored. `core/summary.ts` replaces deposit IDs with opaque keys
-  and gives path-derived entries generic titles. `ui/history.ts` saves one
-  summary locally. A later snapshot with matching model and capacity can use
-  `core/compare.ts` to compare sizes. List lets the reader forget the summary.
+  and gives path-derived entries generic titles. `ui/history.ts` saves the
+  last two summaries locally. A later snapshot with matching model and capacity
+  can use `core/compare.ts` to compare sizes. List lets the reader forget both.
   Step ticks are saved separately.
 - Nothing is sent. The built page uses local assets and `connect-src 'none'`.
-  `ui/share.ts` draws a PNG locally. Names are opt-in and paths never appear.
+  `ui/picture.ts` draws a PNG locally and `ui/share.ts` offers it. Names are opt-in and paths never appear.
   Only the person using the page can choose where the picture goes.
 
 ## Drawing and interaction
@@ -55,7 +55,7 @@ one scene. `hands.ts` and `camera.ts` translate touches into stitches.
 in `glow.ts`. Reduced motion skips the simulation. Sound starts off.
 
 `cloth/render.ts` and `shaders.ts` draw the wool in WebGL 2. `flat.ts` draws
-the same data as a chart without WebGL. `fabric.ts` supplies the bare knitting,
+the same data as a chart without WebGL, and while a lost picture comes back. `fabric.ts` supplies the bare knitting,
 the temporary stitches over the hole, the swatches and the picture lettering.
 
 ## Extending the vocabulary

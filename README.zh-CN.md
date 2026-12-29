@@ -1,13 +1,13 @@
 <p align="center">
   <a href="https://galaxy-ghost.github.io/loose-ends/">
-    <img src="public/og.png" alt="示例 iPhone 织成的彩色毛线，红色数字显示同一文件有 683 份。" width="100%">
+    <img src="docs/loose-ends.webp" alt="鼠标从织成的 iPhone 上拉出一根白色线头，683 颗白色针脚依次散开，旁边的毛线团越滚越大，剩余空间从 2.3 GB 变成 15.1 GB。随后其余线头也全部拉出。" width="100%">
   </a>
 </p>
 
 <h1 align="center">把 iPhone 的存储空间织成一块毛线</h1>
 
 <p align="center">
-  <a href="https://galaxy-ghost.github.io/loose-ends/"><b>打开 Loose Ends</b></a> · <a href="README.md">English</a>
+  <a href="https://galaxy-ghost.github.io/loose-ends/"><b>打开 Loose Ends</b></a> | <a href="README.md">English</a>
 </p>
 
 iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹果有一个免费的诊断工具，能列出这一条背后的每个文件。Loose Ends 读取这份清单，把它织出来。在 128 GB 的手机上，一行就是 1 GB。
@@ -49,7 +49,7 @@ iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹�
 
 浏览器在本机读取文件。发布页面的内容安全策略设了 `connect-src 'none'`。页面打开后，即使开启飞行模式也能读取文件。
 
-浏览器可以保存一份不含路径的摘要，用来和下一份快照比较。在 **List** 里选择 **Forget saved summary** 可以删除摘要。步骤勾选记录会单独保存。
+浏览器会保存最近两份摘要，用来比较快照，里面不含路径。在 **List** 里选择 **Forget saved summary** 可以把两份都删掉。步骤勾选记录会单独保存。
 
 分享图里有主要发现和织物，竖图还会列出分类合计。两种图都不含路径，只有打开 **With names** 才会显示 App 名。
 
