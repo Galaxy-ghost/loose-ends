@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
 import { buildBinaryPlist } from 'rork-plist';
+import { day, facts, headline, size } from '../src/copy/words.ts';
 import { compare } from '../src/core/compare.ts';
 import { finding } from '../src/core/finding.ts';
 import { readSnapshot } from '../src/core/read.ts';
@@ -138,6 +139,7 @@ test('The demo reports the repeated firmware and compares with 23 December throu
   );
   const first = finding(newer);
   assert.deepEqual(first?.reason, { kind: 'copies', count: 683 });
+  assert.match(headline(newer).facts, /of the same 18 MB update/);
   assert.equal(first?.deposit.id, 'airpods-firmware');
   assert.equal(first?.deposit.files, 18891);
   assert.equal(first?.deposit.firstWrite, Date.UTC(2026, 11, 24) / 1000);
@@ -158,7 +160,9 @@ test('Firmware listed through a second mount counts once, as the volume reports 
     encode(listing(rows).replace('Used: 100', `Used: ${used}`));
   const phone = await read(
     tar({
-      'root.fslisting': volume(2000000000, [row(2000000000, 0, '/System/Library/a')]),
+      'root.fslisting': volume(2000000000, [
+        row(2000000000, 0, '/System/Library/a').replace('1798320000', '1735689600'),
+      ]),
       'preboot.fslisting': volume(400000000, [
         row(400000000, 0, '/private/preboot/A/cache'),
         row(400000000, 0, '/private/preboot/B/cache'),
@@ -183,6 +187,15 @@ test('Firmware listed through a second mount counts once, as the volume reports 
   assert.equal(phone.deposits.find((d) => d.id === 'ios')?.bytes, 2400000000);
   assert.equal(phone.deposits.find((d) => d.id === 'photos')?.bytes, 700000000);
   assert.equal(phone.listedExcess, 100000000);
+  for (const d of phone.deposits)
+    assert.equal(
+      d.months.reduce((sum, m) => sum + m.bytes, 0),
+      d.bytes,
+    );
+  assert.deepEqual(phone.deposits.find((d) => d.id === 'ios')?.months, [
+    { month: 2025 * 12, bytes: 1714285714 },
+    { month: 2026 * 12 + 11, bytes: 685714286 },
+  ]);
 });
 
 test('Wrong files and truncated listings never produce a partial account', async () => {
@@ -242,4 +255,31 @@ test('A saved comparison cannot include filenames, folder names or the name of t
     bytes,
     [...bytes].sort((a, b) => a - b),
   );
+});
+
+test('Undated files retain their bytes without showing January 1970', async () => {
+  const phone = await read(
+    tar({
+      'a.fslisting': encode(
+        listing(
+          ['0', '1e300', '-1'].map((time, i) =>
+            row(17e6, 0, `/System/Library/${i}`).replace('1798320000', time),
+          ),
+        ),
+      ),
+      'metadata.plist': new Uint8Array(
+        buildBinaryPlist({
+          TimestampBegin: 'not a date',
+          Volumes: { '/': { CapacityBytes: 8e9, FreeBytes: 5e9 } },
+        }),
+      ),
+    }),
+  );
+  const [d] = phone.deposits;
+  assert.equal(phone.takenAt, 0);
+  assert.deepEqual(d.months, [{ month: 0, bytes: 51e6 }]);
+  assert.equal(day(d.firstWrite), 'Unknown date');
+  assert.doesNotMatch(facts(d), /since/);
+  assert.equal(size(d.bytes), '51 MB');
+  assert.equal(size(100e6), '0.1 GB');
 });
