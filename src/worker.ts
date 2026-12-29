@@ -1,11 +1,12 @@
 import { type Cloth, weave } from './cloth/weave.ts';
+import { SnapshotError } from './core/input.ts';
 import type { Phone } from './core/phone.ts';
 import { type Progress, readSnapshot } from './core/read.ts';
 
 export type ResponseMessage =
   | { type: 'progress'; progress: Progress }
   | { type: 'success'; phone: Phone; cloth: Cloth }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: SnapshotError['code'] };
 
 function send(message: ResponseMessage) {
   postMessage(message);
@@ -19,12 +20,6 @@ self.onmessage = async ({ data }: MessageEvent<Blob | Phone>) => {
         : data;
     send({ type: 'success', phone, cloth: weave(phone) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    const incomplete =
-      /incomplete|missing|ended early|decompress|invalid compressed|unexpected end/i.test(message);
-    send({
-      type: 'error',
-      message: /one snapshot at a time/i.test(message) ? 'several' : incomplete ? 'broken' : 'wrong',
-    });
+    send({ type: 'error', message: error instanceof SnapshotError ? error.code : 'reader' });
   }
 };

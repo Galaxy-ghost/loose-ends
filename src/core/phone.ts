@@ -86,6 +86,7 @@ export interface Phone {
   readonly listedExcess: number;
   /** Listing entries, including directory rows. */
   readonly fileCount: number;
+  readonly skippedRows: number;
   readonly volumes: readonly Volume[];
 }
 

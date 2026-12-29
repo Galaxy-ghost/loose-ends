@@ -1,10 +1,19 @@
 import { BlobReader, type FileEntry, ZipReader } from '@zip.js/zip.js/index-native.js';
+import { clean, SnapshotError } from './input.ts';
 
 const blockSize = 512;
-const wrongFile = 'Choose a FilesystemMeta .tgz, .tar, .zip or .fslisting file.';
 const decoder = new TextDecoder();
 
+async function nextChunk(reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>) {
+  try {
+    return await reader.read();
+  } catch {
+    throw new SnapshotError('broken');
+  }
+}
+
 class Input {
+  started = false;
   private reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>;
   private buffer: Uint8Array<ArrayBuffer> = new Uint8Array();
 
@@ -15,8 +24,8 @@ class Input {
   async *chunks(size: number) {
     while (size > 0) {
       if (!this.buffer.length) {
-        const { value, done } = await this.reader.read();
-        if (done) throw new Error('The archive ended early. Export the snapshot again.');
+        const { value, done } = await nextChunk(this.reader);
+        if (done) throw new SnapshotError(this.started ? 'broken' : 'wrong');
         this.buffer = value;
       }
       const part = this.buffer.subarray(0, size);
@@ -46,6 +55,7 @@ class Input {
       this.buffer = start;
       return false;
     }
+    if (typeof DecompressionStream === 'undefined') throw new SnapshotError('reader');
     const reader = this.reader;
     const rest = this.buffer;
     this.buffer = new Uint8Array();
@@ -67,7 +77,7 @@ class Input {
 
   async end() {
     // Consume tar padding so a corrupt gzip footer cannot pass as a complete snapshot.
-    while (!(await this.reader.read()).done) {}
+    while (!(await nextChunk(this.reader)).done) {}
   }
 
   cancel() {
@@ -96,12 +106,10 @@ function counted(blob: Blob, count: Count) {
   );
 }
 
-async function* tarEntries(blob: Blob, count: Count) {
-  if (blob.size < 2) throw new Error(wrongFile);
-  const input = new Input(counted(blob, count));
+async function* tarEntries(stream: ReadableStream<Uint8Array<ArrayBuffer>>) {
+  const input = new Input(stream);
   try {
     if (await input.unwrap()) await input.unwrap();
-    else if (blob.size < blockSize) throw new Error(wrongFile);
     while (true) {
       const header = await input.bytes(blockSize);
       if (header.every((byte) => byte === 0)) {
@@ -110,12 +118,15 @@ async function* tarEntries(blob: Blob, count: Count) {
       }
       const checksum = Number.parseInt(field(header, 148, 8), 8);
       header.fill(32, 148, 156);
-      if (checksum !== header.reduce((a, b) => a + b, 0)) throw new Error(wrongFile);
+      if (checksum !== header.reduce((a, b) => a + b, 0))
+        throw new SnapshotError(input.started ? 'broken' : 'wrong');
+      input.started = true;
       const size = Number.parseInt(field(header, 124, 12), 8);
-      if (!Number.isSafeInteger(size) || size < 0) throw new Error('Invalid tar entry size.');
-      const name = field(header, 0, 100).split('/').pop() ?? '';
+      if (!Number.isSafeInteger(size) || size < 0) throw new SnapshotError('broken');
+      const name = clean(field(header, 0, 100).split('/').pop() ?? '');
       const chunks = input.chunks(size);
-      if (header[156] === 48 || header[156] === 0) yield { name, size, chunks };
+      if (!name.startsWith('._') && (header[156] === 48 || header[156] === 0))
+        yield { name, size, chunks };
       for await (const _ of chunks) {
         /* skip unrelated members */
       }
@@ -126,11 +137,11 @@ async function* tarEntries(blob: Blob, count: Count) {
   }
 }
 
-async function* streamChunks(stream: ReadableStream<Uint8Array>) {
+async function* streamChunks(stream: ReadableStream<Uint8Array<ArrayBuffer>>) {
   const reader = stream.getReader();
   try {
     while (true) {
-      const { value, done } = await reader.read();
+      const { value, done } = await nextChunk(reader);
       if (done) return;
       yield value;
     }
@@ -139,20 +150,23 @@ async function* streamChunks(stream: ReadableStream<Uint8Array>) {
   }
 }
 
-async function* unzip(entry: FileEntry) {
-  if (entry.encrypted) throw new Error('Choose a ZIP without a password.');
-  const pipe = new TransformStream<Uint8Array, Uint8Array>();
-  const writing = entry.getData(pipe.writable).catch(async (error) => {
-    await pipe.writable.abort(error).catch(() => {});
-    return error;
-  });
-  yield* streamChunks(pipe.readable);
-  const error = await writing;
-  if (error instanceof Error) throw error;
+function unzip(entry: FileEntry) {
+  if (entry.encrypted) throw new SnapshotError('version');
+  const { readable, writable } = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>();
+  // Only signal EOF after zip.js checks the entry's CRC.
+  entry
+    .getData(writable, { preventClose: true })
+    .then(
+      () => writable.close(),
+      (error) => writable.abort(error),
+    )
+    .catch(() => {});
+  return readable;
 }
 
 // ZIP seeks backwards to its directory. Count the union of ranges read, excluding rereads.
 async function* zipEntries(blob: Blob, count: Count) {
+  if (typeof DecompressionStream === 'undefined') throw new SnapshotError('reader');
   class CountingReader extends BlobReader {
     ranges: { start: number; end: number }[] = [];
     async readUint8Array(offset: number, length: number) {
@@ -172,11 +186,21 @@ async function* zipEntries(blob: Blob, count: Count) {
   }
   const zip = new ZipReader(new CountingReader(blob), { useWebWorkers: false, checkSignature: true });
   try {
+    let nested = false;
     for await (const entry of zip.getEntriesGenerator()) {
-      const name = entry.filename.split('/').pop();
-      if (!name || entry.directory || name.startsWith('._')) continue;
-      yield { name, size: entry.uncompressedSize, chunks: unzip(entry) };
+      const name = clean(entry.filename.split('/').pop() ?? '');
+      if (entry.directory || name.startsWith('._')) continue;
+      if (name.endsWith('.fsmeta.tgz')) {
+        if (nested) throw new SnapshotError('several');
+        nested = true;
+        yield* tarEntries(unzip(entry));
+      } else if (name === 'metadata.plist' || name.endsWith('.fslisting')) {
+        yield { name, size: entry.uncompressedSize, chunks: streamChunks(unzip(entry)) };
+      }
     }
+  } catch (error) {
+    if (error instanceof SnapshotError) throw error;
+    throw new SnapshotError('broken');
   } finally {
     await zip.close();
   }
@@ -185,9 +209,8 @@ async function* zipEntries(blob: Blob, count: Count) {
 export async function* archive(blob: Blob, count: Count) {
   const prefix = decoder.decode(await blob.slice(0, 32).arrayBuffer());
   if (prefix.startsWith('PK\x03\x04')) yield* zipEntries(blob, count);
-  else if (prefix.startsWith('Version:')) {
-    const name =
-      blob instanceof File && blob.name.endsWith('.fslisting') ? blob.name : 'device.fslisting';
+  else if (prefix.startsWith('Version:') || (blob instanceof File && blob.name.endsWith('.fslisting'))) {
+    const name = blob instanceof File ? clean(blob.name) : 'device.fslisting';
     yield { name, size: blob.size, chunks: streamChunks(counted(blob, count)) };
-  } else yield* tarEntries(blob, count);
+  } else yield* tarEntries(counted(blob, count));
 }

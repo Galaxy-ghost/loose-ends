@@ -4,9 +4,10 @@ import {
   type PlistValue,
   parsePlistDictionary,
 } from 'rork-plist';
-import { timestamp } from './input.ts';
-export async function plist(entry: { name: string; size: number; chunks: AsyncIterable<Uint8Array> }) {
-  if (entry.size > 16 * 1024 * 1024) throw new Error(`${entry.name} exceeds the 16 MiB metadata limit.`);
+import { clean, SnapshotError, timestamp } from './input.ts';
+
+export async function plist(entry: { size: number; chunks: AsyncIterable<Uint8Array> }) {
+  if (entry.size > 16 * 1024 * 1024) throw new SnapshotError('version');
   const bytes = new Uint8Array(entry.size);
   let offset = 0;
   for await (const chunk of entry.chunks) {
@@ -16,7 +17,7 @@ export async function plist(entry: { name: string; size: number; chunks: AsyncIt
   try {
     return parsePlistDictionary(bytes);
   } catch {
-    throw new Error(`Cannot read ${entry.name} as a binary or XML property list.`);
+    throw new SnapshotError('broken');
   }
 }
 
@@ -26,7 +27,7 @@ function byteCount(value: PlistValue) {
 
 export function metadata(root: PlistDictionary) {
   const volumes = root.Volumes;
-  if (!isPlistDictionary(volumes)) throw new Error('The snapshot metadata has no Volumes dictionary.');
+  if (!isPlistDictionary(volumes)) throw new SnapshotError('version');
   const mounts = new Map<string, string>();
   let primary: PlistDictionary | undefined;
   for (const [mount, volume] of Object.entries(volumes)) {
@@ -34,22 +35,23 @@ export function metadata(root: PlistDictionary) {
     if (mount === '/' || volume.IsRootVolume === true || (!primary && mount === '/private/var'))
       primary = volume;
     if (typeof volume.FSListingFilename === 'string' && volume.HasFSListing !== false) {
-      mounts.set(volume.FSListingFilename, mount);
+      mounts.set(clean(volume.FSListingFilename), clean(mount));
     }
   }
   // APFS shares capacity and free space. The root and Data readings vary slightly
   // during capture. Even UsedBytes repeats for bind mounts, so use one root reading.
   const capacity = primary && byteCount(primary.CapacityBytes);
   const free = primary && byteCount(primary.FreeBytes);
-  if (!capacity || free == null || free > capacity)
-    throw new Error('Missing or invalid device capacity and free space.');
+  if (!capacity || free == null || free > capacity) throw new SnapshotError('version');
   const date = root.TimestampBegin;
   const milliseconds =
     date instanceof Date ? date.getTime() : typeof date === 'string' ? Date.parse(date) : NaN;
-  const model = typeof root.MarketingName === 'string' ? root.MarketingName : null;
+  const model = typeof root.MarketingName === 'string' ? clean(root.MarketingName) : null;
   const system =
     typeof root.OSVersion === 'string'
-      ? root.OSVersion.replace(/^iPhone OS /, 'iOS ').replace(/ \([^)]+\)$/, '')
+      ? clean(root.OSVersion)
+          .replace(/^iPhone OS /, 'iOS ')
+          .replace(/ \([^)]+\)$/, '')
       : null;
   return {
     model,

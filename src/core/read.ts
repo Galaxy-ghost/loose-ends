@@ -1,5 +1,6 @@
 import { archive } from './archive.ts';
 import { deposits } from './deposits.ts';
+import { SnapshotError } from './input.ts';
 import { readListing } from './listing.ts';
 import { metadata, plist } from './metadata.ts';
 import type { Phone } from './phone.ts';
@@ -19,7 +20,8 @@ export async function readSnapshot(
   const account = deposits();
   let info: ReturnType<typeof metadata> | undefined;
   const listings = new Map<string, Awaited<ReturnType<typeof readListing>>>();
-  let fileCount = 0;
+  let fileCount = 0,
+    skippedRows = 0;
   let bytes = 0,
     rows = 0,
     listingName = '';
@@ -30,11 +32,10 @@ export async function readSnapshot(
   for await (const entry of archive(blob, report)) {
     const { name } = entry;
     if (name === 'metadata.plist') {
-      if (info) throw new Error('Choose one snapshot at a time.');
+      if (info) throw new SnapshotError('several');
       info = metadata(await plist(entry));
     } else if (name.endsWith('.fslisting')) {
-      if (listings.has(name))
-        throw new Error(`Duplicate listing ${name}. Choose one snapshot at a time.`);
+      if (listings.has(name)) throw new SnapshotError('several');
       listingName = name;
       const listing = await readListing(name, entry.chunks, account.add, (n) => {
         rows = fileCount + n;
@@ -42,13 +43,15 @@ export async function readSnapshot(
       });
       listings.set(name, listing);
       fileCount += listing.rows;
+      skippedRows += listing.skipped;
     }
   }
-  if (!listings.size)
-    throw new Error('This archive contains no .fslisting files. Choose a FilesystemMeta snapshot.');
+  if (!listings.size && !info) throw new SnapshotError('wrong');
+  if (skippedRows > 100 && skippedRows * 100 > fileCount + skippedRows)
+    throw new SnapshotError('version');
   const { mounts, ...device } = info ?? listingMetadata([...listings.values()]);
-  for (const name of mounts.keys())
-    if (!listings.has(name)) throw new Error(`The snapshot is missing ${name}.`);
+  for (const name of mounts.keys()) if (!listings.has(name)) throw new SnapshotError('broken');
+  if (!listings.size) throw new SnapshotError('version');
   const volumes = Array.from(listings.values(), ({ name, rows, bytes, used }) => ({
     name,
     rows,
@@ -80,6 +83,7 @@ export async function readSnapshot(
     ...device,
     deposits: settled,
     fileCount,
+    skippedRows,
     volumes,
     unexplained: Math.max(0, difference),
     listedExcess: Math.max(0, -difference),
@@ -98,7 +102,7 @@ function listingMetadata(listings: readonly { capacity: number; free: number }[]
         free <= capacity,
     )
     .sort((a, b) => b.capacity - a.capacity)[0];
-  if (!primary) throw new Error('No Total and Free values in this listing. Choose the full snapshot.');
+  if (!primary) throw new SnapshotError('version');
   return {
     model: null,
     system: null,
