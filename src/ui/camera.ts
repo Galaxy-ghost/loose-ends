@@ -81,7 +81,7 @@ export function makeCamera(scene: Scene) {
       // The label is sewn over the hem, so everything above the hem stays in sight.
       const cover = label.offsetHeight - 2,
         visibleRows =
-          cloth.lists[FREE].length > CELLS * 0.35
+          label.dataset.panel === 'reading' || cloth.lists[FREE].length > CELLS * 0.35
             ? ROWS
             : Math.max(108, ROWS - (parts.find((p) => p.id === 'ios')?.stitches ?? 0) / COLS),
         w = view.w / COLS,

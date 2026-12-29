@@ -25,6 +25,10 @@ export function reader() {
         }
       };
       worker.postMessage(source);
+    }).finally(() => {
+      worker.onmessage = null;
+      worker.onmessageerror = null;
+      worker.onerror = null;
     });
   };
 }

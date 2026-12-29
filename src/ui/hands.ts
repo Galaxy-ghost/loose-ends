@@ -90,9 +90,9 @@ export function hands(
         s.mode = 'held';
         s.speed = 0;
         scene.grab.pulling = true;
-        strandFor(scene.grab.k);
+        if (!calm.matches) strandFor(scene.grab.k);
       }
-      if (fate === 'stuck') {
+      if (fate === 'stuck' && !calm.matches) {
         tug.on = 1;
         tug.k = scene.grab.k;
       }
@@ -153,7 +153,15 @@ export function hands(
     clearTimeout(hoverTimer);
     const { clientX: x, clientY: y } = e;
     hoverTimer = window.setTimeout(() => {
-      if (signal.aborted || scene.grab || scene.byDate || scene.pinned) return;
+      if (
+        signal.aborted ||
+        canvas.inert ||
+        scene.grab ||
+        scene.byDate ||
+        scene.pinned ||
+        scene.label.contains(document.activeElement)
+      )
+        return;
       const u = cellUnder(x, y),
         k = nearestTail(x, y) ?? (u ? whatIsAt(u.cell).k : null);
       if (k !== scene.chosen) {

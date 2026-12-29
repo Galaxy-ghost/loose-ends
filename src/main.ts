@@ -22,6 +22,7 @@ async function start() {
     return;
   }
   let view: ReturnType<typeof display> | undefined;
+  let pending: File | undefined;
   let busy = false,
     lost = false;
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -33,7 +34,11 @@ async function start() {
     );
   });
   const read = async (file?: File) => {
-    if (busy || lost || !gl) return;
+    if (lost) return;
+    if (busy) {
+      pending = file;
+      return;
+    }
     busy = true;
     const progress = file ? view?.start(file.size) : undefined;
     try {
@@ -49,6 +54,11 @@ async function start() {
       else problem(message);
     } finally {
       busy = false;
+      if (pending) {
+        const next = pending;
+        pending = undefined;
+        void read(next);
+      }
     }
   };
   input.onchange = () => {

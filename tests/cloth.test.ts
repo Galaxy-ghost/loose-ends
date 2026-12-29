@@ -68,3 +68,29 @@ test('The same app wears the same wool whatever else is on the phone', () => {
   assert.ok(before.some(Boolean));
   assert.equal(wool().base, wool().base);
 });
+
+test('An empty phone and a full phone need no placeholder stitches', async () => {
+  const empty = weave(await snapshot([], 126824997119));
+  assert.equal(empty.stitches.length, 0);
+  assert.equal(empty.lists[empty.free].length, CELLS);
+  const full = weave(await snapshot(['126824997119\t1798320000\t/System/foo'], 0));
+  assert.equal(full.stitches.length, CELLS);
+  assert.equal(full.lists[full.free].length, 0);
+});
+
+test('Dates follow actual writes and skip the gap between them', async () => {
+  const phone = await snapshot(
+    [
+      '1000000000\t1704067200\t/var/mobile/Media/DCIM/one',
+      '3000000000\t1798320000\t/var/mobile/Media/DCIM/two',
+    ],
+    122824997119,
+  );
+  const c = weave(phone);
+  assert.deepEqual(
+    c.calendar.map((b) => b.month),
+    [2026 * 12 + 11, 2024 * 12],
+  );
+  assert.equal(c.calendar[0].stitches, Math.round(c.stitches.length * 0.75));
+  assert.equal(new Set(c.stitches.map((s) => s.timeCell)).size, c.stitches.length);
+});

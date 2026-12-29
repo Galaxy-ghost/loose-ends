@@ -439,7 +439,6 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
         gl.uniform1f(at.u_ballTurn, s.balls.turn[i]);
         many(m.ball, 90);
       }
-    rope(use(prog.rope), m.rope);
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -450,7 +449,11 @@ export function create(canvas: HTMLCanvasElement, { ground, lamp }: { ground: st
     use(prog.veil);
     gl.bindVertexArray(m.card.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Light passing through a large gap must not wash out the loose end in front of it.
     gl.depthMask(true);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    rope(use(prog.rope), m.rope);
     gl.bindVertexArray(null);
   }
   return { draw, load };

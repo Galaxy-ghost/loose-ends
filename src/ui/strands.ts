@@ -37,6 +37,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
   function run(k: number) {
     const s = state[k];
     if (calm.matches) {
+      strands.length = 0;
       s.out = parts[k].stitches + MAX_FALL;
       s.mode = 'out';
       return;
@@ -46,6 +47,7 @@ export function makeStrands(scene: Scene, camera: Camera) {
     strandFor(k);
   }
   function knitBack(ks: number[]) {
+    if (calm.matches) strands.length = 0;
     for (const k of ks) {
       const s = state[k];
       if (!s.out) {

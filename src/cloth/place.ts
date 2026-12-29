@@ -80,7 +80,12 @@ export function place(parts: Piece[], focus: number) {
     for (const k of others) {
       weight[k] += step * 0.5 * (Math.sqrt(parts[k].stitches) - Math.sqrt(count[k]));
       if (count[k] && pass < 85) {
-        if (parts[k].fate === 'free' && parts[k].stitches > CELLS * 0.3) continue;
+        if (
+          parts[k].fate === 'free' &&
+          parts[k].stitches > CELLS * 0.3 &&
+          parts[k].stitches < CELLS * 0.8
+        )
+          continue;
         seat[k][0] += (sx[k] / count[k] - seat[k][0]) * 0.1;
         seat[k][1] += (sy[k] / count[k] - seat[k][1]) * 0.1;
       }

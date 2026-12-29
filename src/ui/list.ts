@@ -20,8 +20,14 @@ export function details(p: Piece) {
   if (p.members.length > 1) {
     const group = el('details');
     group.append(el('summary', 'What’s in this piece'));
-    for (const d of p.members)
-      group.append(el('h4', `${d.title} · ${size(d.bytes)}`), el('p', facts(d)));
+    group.addEventListener(
+      'toggle',
+      () => {
+        for (const d of p.members)
+          group.append(el('h4', `${d.title} · ${size(d.bytes)}`), el('p', facts(d)));
+      },
+      { once: true },
+    );
     content.append(group);
   }
   const files = p.members
