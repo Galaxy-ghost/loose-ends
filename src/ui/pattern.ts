@@ -269,7 +269,7 @@ export function steps(p: Piece) {
       ),
     );
   }
-  if (ids.has('update-ios')) ids.add('erase-restore');
+  if (ids.has('update-ios') || ids.has('discarded-caches')) ids.add('erase-restore');
   for (const id of ids) {
     if (!id) continue;
     if (id === 'erase-restore') cards.push(h('p.warning', null, 'Try this only as a last resort.'));

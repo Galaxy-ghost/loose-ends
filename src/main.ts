@@ -26,7 +26,10 @@ function problem(title: string, facts: string) {
 async function start() {
   const label = byId('label');
   label.classList.remove('starting');
-  if (typeof DecompressionStream !== 'function') return;
+  if (typeof DecompressionStream !== 'function') {
+    label.querySelector('h2')?.replaceChildren('Loose Ends needs a newer browser');
+    return;
+  }
   label.replaceChildren();
   byId('top').hidden = false;
   const canvas = byId('cloth'),

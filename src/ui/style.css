@@ -140,7 +140,7 @@ button {
   outline-offset: -3px;
 }
 
-/* Give the module time to start. The message remains if the browser cannot parse it. */
+/* A quick start never shows the message. It stays if the browser cannot parse the module. */
 .starting {
   animation: waiting 2s step-end;
 }
@@ -661,7 +661,7 @@ button {
   }
 }
 
-@media (min-width: 860px) and (max-width: 1250px) {
+@media (min-width: 860px) and (max-width: 1400px) {
   #label {
     width: clamp(280px, 29vw, 340px);
     right: 2vw;
