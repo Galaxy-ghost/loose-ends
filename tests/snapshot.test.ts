@@ -469,3 +469,28 @@ test('Display names are bounded and paths and device names contain no control or
     assert.doesNotMatch(d.largest[0].path, /[\p{Cc}\p{Bidi_Control}]/u);
   }
 });
+
+test('Excess folders share leftovers without dropping bytes, dates or purgeable flags', async () => {
+  const rows = Array.from({ length: 12000 }, (_, i) =>
+    row(10, i % 2, `/private/var/mobile/Library/f${i}/file`),
+  );
+  rows.push(row(20, 0, '/private/var/mobile/Library/f0/second'), row(50, 0, '/System/file'));
+  const phone = await read(await gzip(tar({ 'a.fslisting': encode(listing(rows)) })));
+  assert.ok(phone.deposits.length < 5000);
+  assert.equal(phone.deposits.find((d) => d.title === 'f0')?.bytes, 30);
+  assert.equal(phone.deposits.find((d) => d.id === 'ios')?.bytes, 50);
+  assert.equal(
+    phone.deposits.reduce((sum, d) => sum + d.bytes, 0),
+    120070,
+  );
+  assert.equal(
+    phone.deposits.filter((d) => d.fate === 'melt').reduce((sum, d) => sum + d.bytes, 0),
+    60000,
+  );
+  assert.equal(
+    phone.deposits.reduce((sum, d) => sum + d.files, 0),
+    rows.length,
+  );
+  for (const d of phone.deposits)
+    assert.deepEqual(d.months, [{ month: 2026 * 12 + 11, bytes: d.bytes }]);
+});
