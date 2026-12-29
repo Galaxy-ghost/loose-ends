@@ -9,6 +9,8 @@ const CHART: Record<string, string> = {
   7: '######|######|....##|....##|...###|...##.|..###.|..##..|..##..|..##..',
   8: '.####.|######|##..##|##..##|.####.|.####.|##..##|##..##|######|.####.',
   9: '.####.|######|##..##|##..##|######|.#####|....##|....##|######|.####.',
+  '?': '.####.|######|##..##|....##|...###|..###.|..##..|......|..##..|..##..',
+  ',': '..|..|..|..|..|..|..|##|##|#.',
   '.': '..|..|..|..|..|..|..|..|##|##',
 };
 export function knit(el: HTMLElement, text: string) {
@@ -26,4 +28,8 @@ export function knit(el: HTMLElement, text: string) {
     x += rows[0].length + 1;
   }
   el.innerHTML = `<svg viewBox="0 0 ${x - 1} 10.5" preserveAspectRatio="none" role="img" aria-label="${text}" style="aspect-ratio:${(x - 1) / (10.5 * 0.84)}"><path d="${d}"/></svg>`;
+}
+export function chartOf(text: string) {
+  const glyphs = [...text].map((ch) => CHART[ch].split('|'));
+  return glyphs[0].map((_, y) => glyphs.map((g) => g[y]).join('.'));
 }

@@ -1,6 +1,7 @@
 import { COLS } from '../cloth/pieces.ts';
 import type { Camera } from './camera.ts';
 import type { Grab, Scene } from './scene.ts';
+import { knot, letGo } from './sound.ts';
 import type { Strands } from './strands.ts';
 export function hands(
   scene: Scene,
@@ -104,7 +105,9 @@ export function hands(
     }
     if (scene.grab.pulling && scene.grab.moved) {
       const s = state[scene.grab.k];
+      const was = Math.floor(s.out);
       s.out = Math.min(parts[scene.grab.k].stitches, s.out + step * 0.42);
+      letGo(Math.floor(s.out) - was, scene.grab.v * 420);
       if (s.out >= parts[scene.grab.k].stitches) {
         run(scene.grab.k);
         speak(true);
@@ -138,6 +141,7 @@ export function hands(
   function slip(g: Grab) {
     if (!tug.on) return;
     tug.on = 0;
+    knot();
     const d = pullOf(g);
     sheet.kick(g.under.gx, g.under.gy, [-d[0] * 16, -d[1] * 16, 260], 4);
     if (!scene.calm.matches && navigator.vibrate) navigator.vibrate(12);

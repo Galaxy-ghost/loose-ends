@@ -4,6 +4,7 @@ import { ROPE_NODES, ROPE_ROWS } from '../cloth/shaders.ts';
 import { yarn } from '../cloth/wool.ts';
 import type { Camera } from './camera.ts';
 import { MAX_FALL, type Scene, STEP } from './scene.ts';
+import { end, letGo } from './sound.ts';
 export type Strands = ReturnType<typeof makeStrands>;
 export function makeStrands(scene: Scene, camera: Camera) {
   const { cloth, parts, lists, state, loose, view, calm, part, sheet, lean } = scene;
@@ -67,11 +68,16 @@ export function makeStrands(scene: Scene, camera: Camera) {
   function advance(dt: number) {
     parts.forEach((p, k) => {
       const s = state[k],
-        total = p.stitches;
+        total = p.stitches,
+        was = s.out;
       if (s.mode === 'running') {
         const top = Math.max(130, total / 1.9);
         s.speed += (top - s.speed) * (1 - Math.exp(-dt * 1.5));
         s.out += s.speed * dt;
+        if (was < total) {
+          letGo(Math.floor(s.out) - Math.floor(was), s.speed);
+          if (s.out >= total) end();
+        }
         if (s.out >= total + (p.copies ? MAX_FALL : 20)) {
           s.out = total + MAX_FALL;
           s.mode = 'out';
