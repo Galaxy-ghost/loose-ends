@@ -24,6 +24,11 @@ function problem(title: string, facts: string) {
 }
 
 async function start() {
+  const label = byId('label');
+  label.classList.remove('starting');
+  if (typeof DecompressionStream !== 'function') return;
+  label.replaceChildren();
+  byId('top').hidden = false;
   const canvas = byId('cloth'),
     input = byId('file');
   if (!(canvas instanceof HTMLCanvasElement) || !(input instanceof HTMLInputElement)) return;

@@ -94,4 +94,5 @@ export const printed = (text: string) =>
   text.split(screenWords).map((t, i) => (i % 2 ? h('b', null, t) : t));
 
 // A long path breaks after a slash and nowhere else.
-export const path = (text: string) => text.split(/(?<=\/)/).flatMap((t) => [t, h('wbr')]);
+export const path = (text: string) =>
+  text.split(/(\/)/).flatMap((t) => (t === '/' ? [t, h('wbr')] : [t]));

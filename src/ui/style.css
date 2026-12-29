@@ -124,6 +124,19 @@ button {
   outline-offset: -3px;
 }
 
+/* Give the module time to start. The message remains if the browser cannot parse it. */
+.starting {
+  animation: waiting 2s step-end;
+}
+@keyframes waiting {
+  from {
+    visibility: hidden;
+  }
+}
+#top[hidden] {
+  display: none;
+}
+
 /* The sewn label */
 #label {
   position: fixed;
