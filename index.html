@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dregs</title>
+  <style>
+    body { font: 1rem system-ui; max-width: 60rem; margin: 2rem auto; padding: 0 1rem }
+    label { display: block; padding: 1rem; border: 1px dashed currentColor; margin-bottom: 1rem }
+    input { display: block; margin-top: 1rem; max-width: 100% }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere }
+  </style>
+</head>
+<body>
+  <h1>Dregs</h1>
+  <label>Drop a FilesystemMeta snapshot here or choose a file. It stays on this device.
+    <input type="file" accept=".tgz,.tar,.gz,.zip,.fslisting">
+  </label>
+  <button id="newer">Try the sample</button>
+  <button id="older">Try 23 December</button>
+  <p role="status"></p>
+  <pre></pre>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
