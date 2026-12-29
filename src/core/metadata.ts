@@ -4,8 +4,6 @@ import {
   type PlistValue,
   parsePlistDictionary,
 } from 'rork-plist';
-import type { AppSize, PurgeEstimate } from './phone.ts';
-
 export async function plist(entry: { name: string; size: number; chunks: AsyncIterable<Uint8Array> }) {
   if (entry.size > 16 * 1024 * 1024) throw new Error(`${entry.name} exceeds the 16 MiB metadata limit.`);
   const bytes = new Uint8Array(entry.size);
@@ -23,50 +21,6 @@ export async function plist(entry: { name: string; size: number; chunks: AsyncIt
 
 function byteCount(value: PlistValue) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
-}
-
-export function appSizes(root: PlistDictionary) {
-  const sizer = root['App Sizer'];
-  const apps = isPlistDictionary(sizer) ? sizer['Apps Data'] : null;
-  const sizes: AppSize[] = [];
-  if (!Array.isArray(apps)) return sizes;
-  for (const item of apps) {
-    if (!isPlistDictionary(item) || !Array.isArray(item.Bundles)) continue;
-    const bundles = item.Bundles.filter((v): v is string => typeof v === 'string' && v.length > 0);
-    const fixedSize = byteCount(item.fixedSize);
-    const dataSize = byteCount(item.dataSize);
-    if (!bundles.length || (fixedSize === null && dataSize === null)) continue;
-    const bar = bundles.includes('com.apple.fakeapp.System')
-      ? 'ios'
-      : bundles.includes('com.apple.fakeapp.SystemData')
-        ? 'system-data'
-        : 'apps';
-    sizes.push({ bundles, fixedSize, dataSize, bar });
-  }
-  return sizes;
-}
-
-function purgeEstimates(info: PlistValue) {
-  const estimates: PurgeEstimate[] = [];
-  if (!Array.isArray(info)) return estimates;
-  for (const volume of info) {
-    if (!isPlistDictionary(volume) || typeof volume.CACHE_DELETE_VOLUME !== 'string') continue;
-    const levels = volume.CACHE_DELETE_ITEMIZED_PURGEABLE;
-    if (!isPlistDictionary(levels)) continue;
-    for (const [urgency, value] of Object.entries(levels)) {
-      if (!isPlistDictionary(value)) continue;
-      const nested = value.CACHE_DELETE_ITEMIZED_PURGEABLE;
-      const amounts = isPlistDictionary(nested) ? nested : value;
-      const services: Record<string, number> = Object.create(null);
-      for (const [name, amount] of Object.entries(amounts)) {
-        const bytes = byteCount(amount);
-        if (!name.startsWith('CACHE_DELETE_') && bytes) services[name] = bytes;
-      }
-      if (Object.keys(services).length)
-        estimates.push({ mount: volume.CACHE_DELETE_VOLUME, urgency, services });
-    }
-  }
-  return estimates;
 }
 
 export function metadata(root: PlistDictionary) {
@@ -104,6 +58,5 @@ export function metadata(root: PlistDictionary) {
     capacity,
     free,
     mounts,
-    purgeEstimates: purgeEstimates(root.CacheDeletePerVolumeInfo),
   };
 }

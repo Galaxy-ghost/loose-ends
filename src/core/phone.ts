@@ -14,7 +14,6 @@ export type Bar = 'ios' | 'system-data' | 'apps' | 'media';
 
 export type Remedy =
   | 'update-ios'
-  | 'restart'
   | 'erase-restore'
   | 'keep-messages'
   | 'clear-safari'
@@ -87,14 +86,6 @@ export interface Phone {
   /** Listing entries, including directory rows. */
   readonly fileCount: number;
   readonly volumes: readonly Volume[];
-  readonly unnamedContainers: {
-    readonly applications: number;
-    readonly groups: number;
-    readonly plugins: number;
-  };
-  /** Separate iOS estimates. Do not add them to listed bytes or across urgency levels. */
-  readonly purgeEstimates: readonly PurgeEstimate[];
-  readonly appSizes: readonly AppSize[];
 }
 
 export interface Volume {
@@ -105,17 +96,4 @@ export interface Volume {
   readonly bytes: number;
   /** What the volume says it occupies. Lower than `bytes` when files share blocks. */
   readonly used: number | null;
-}
-
-export interface PurgeEstimate {
-  readonly mount: string;
-  readonly urgency: string;
-  readonly services: Readonly<Record<string, number>>;
-}
-
-export interface AppSize {
-  readonly bundles: readonly string[];
-  readonly fixedSize: number | null;
-  readonly dataSize: number | null;
-  readonly bar: 'ios' | 'system-data' | 'apps';
 }

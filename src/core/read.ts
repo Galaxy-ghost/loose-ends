@@ -1,8 +1,8 @@
 import { archive } from './archive.ts';
 import { deposits } from './deposits.ts';
 import { readListing } from './listing.ts';
-import { appSizes, metadata, plist } from './metadata.ts';
-import type { AppSize, Phone } from './phone.ts';
+import { metadata, plist } from './metadata.ts';
+import type { Phone } from './phone.ts';
 import { system } from './places.ts';
 
 export interface Progress {
@@ -17,7 +17,6 @@ export async function readSnapshot(
 ): Promise<Phone> {
   const account = deposits();
   let info: ReturnType<typeof metadata> | undefined;
-  let sizes: AppSize[] = [];
   const listings = new Map<string, Awaited<ReturnType<typeof readListing>>>();
   let fileCount = 0;
   let bytes = 0,
@@ -32,8 +31,6 @@ export async function readSnapshot(
     if (name === 'metadata.plist') {
       if (info) throw new Error('Choose one snapshot at a time.');
       info = metadata(await plist(entry));
-    } else if (name === 'SpaceAttributionSnapshot.plist') {
-      sizes = appSizes(await plist(entry));
     } else if (name.endsWith('.fslisting')) {
       if (listings.has(name))
         throw new Error(`Duplicate listing ${name}. Choose one snapshot at a time.`);
@@ -63,8 +60,8 @@ export async function readSnapshot(
   const repeated = volumes
     .filter(({ mount }) => mount !== null && mount !== '/' && !mount.startsWith('/private/var'))
     .reduce((total, { bytes, used }) => total + Math.max(0, bytes - (used ?? bytes)), 0);
-  const { deposits: listed, unnamedContainers } = account.finish();
-  const settled = listed
+  const settled = account
+    .finish()
     .map((deposit) =>
       deposit.id === system.id ? { ...deposit, bytes: Math.max(0, deposit.bytes - repeated) } : deposit,
     )
@@ -74,10 +71,8 @@ export async function readSnapshot(
   return {
     ...device,
     deposits: settled,
-    unnamedContainers,
     fileCount,
     volumes,
-    appSizes: sizes,
     unexplained: Math.max(0, difference),
     listedExcess: Math.max(0, -difference),
   };
@@ -103,6 +98,5 @@ function listingMetadata(listings: readonly { capacity: number; free: number }[]
     capacity: primary.capacity,
     free: primary.free,
     mounts: new Map<string, string>(),
-    purgeEstimates: [],
   };
 }

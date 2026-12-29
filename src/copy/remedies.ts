@@ -86,20 +86,6 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
       },
     ],
   },
-  restart: {
-    title: 'Restart the iPhone',
-    steps: [
-      'Hold a volume button and the side button until the slider appears.',
-      'Drag the slider and wait 30 seconds.',
-      'Hold the side button until the Apple logo appears.',
-      'Check your storage now, and again in a few hours.',
-    ],
-    cost: 'Nothing.',
-    expect: 'System Data sometimes drops, often for a few hours.',
-    proof: 'disputed',
-    evidence: 'One person got 25 GB back after many restarts that did nothing. Others saw no change.',
-    sources: [{ label: 'Apple, restart your iPhone', url: 'https://support.apple.com/en-us/118259' }],
-  },
   'keep-messages': {
     title: 'Clear old messages',
     steps: [

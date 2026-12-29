@@ -148,10 +148,4 @@ export class Applications {
       remedy: clearable ? 'reinstall-app' : null,
     };
   }
-
-  unnamed() {
-    const counts = { applications: 0, groups: 0, plugins: 0 };
-    for (const { kind, bundle } of this.containers.values()) if (!bundle) counts[kind]++;
-    return counts;
-  }
 }

@@ -30,7 +30,6 @@ export function sampleSnapshot(which: Sample): Blob {
     rows.length = 0;
   }
   let used = 0;
-  let systemData = 0;
   function row(path: string, bytes: number, time: number, purgeable: boolean) {
     const mode = path.endsWith('/') ? 16877 : 33188;
     rows.push(
@@ -39,16 +38,8 @@ export function sampleSnapshot(which: Sample): Blob {
     if (rows.length === 4096) flush();
     used += bytes;
   }
-  function files(
-    folder: string,
-    mb: number,
-    days: number,
-    count: number,
-    purgeable: boolean,
-    system: boolean,
-  ) {
+  function files(folder: string, mb: number, days: number, count: number, purgeable: boolean) {
     let left = mb * 1_000_000;
-    if (system) systemData += left;
     for (let i = 0; i < count; i++) {
       const size = i === count - 1 ? left : Math.floor((left / (count - i)) * (0.5 + random()));
       const time =
@@ -65,10 +56,10 @@ export function sampleSnapshot(which: Sample): Blob {
 
   // The example has 611,204 entries, including 54,429 directory entries.
   for (let i = 0; i < 54426; i++) row(`/System/Library/Frameworks/Module${i}/`, 0, takenAt, false);
-  files('/System/Library/Frameworks', 18400, 4, 318220, false, false);
-  files('/private/var/mobile/Media/DCIM/100APPLE', older ? 16500 : 17900, 2800, 14380, false, false);
-  files(`${library}SMS/Attachments`, older ? 9400 : 9600, 2300, 21940, false, false);
-  files(`${discarded}{copy}/Google Photos`, 900, 90, 4980, false, true);
+  files('/System/Library/Frameworks', 18400, 4, 318220, false);
+  files('/private/var/mobile/Media/DCIM/100APPLE', older ? 16500 : 17900, 2800, 14380, false);
+  files(`${library}SMS/Attachments`, older ? 9400 : 9600, 2300, 21940, false);
+  files(`${discarded}{copy}/Google Photos`, 900, 90, 4980, false);
   if (!older) {
     const total = 12_800_000_000;
     const payload = 18_000_000;
@@ -86,13 +77,12 @@ export function sampleSnapshot(which: Sample): Blob {
         remaining -= bytes;
       }
     }
-    systemData += total;
   }
-  files('/private/var/mobile/Media/AppleMusic/Streaming', older ? 5600 : 8800, 90, 9120, false, true);
-  files(`${library}PosterBoard/Wallpapers`, older ? 4100 : 6100, 120, 2960, false, true);
-  files(`${library}Spotlight/CoreSpotlight`, 5800, 77, 1410, false, true);
-  files(`${assets}UAF_FM_GenerativeModels`, 6600, 60, 820, false, false);
-  if (older) files(`${assets}SoftwareUpdate`, 4700, 5, 12, false, true);
+  files('/private/var/mobile/Media/AppleMusic/Streaming', older ? 5600 : 8800, 90, 9120, false);
+  files(`${library}PosterBoard/Wallpapers`, older ? 4100 : 6100, 120, 2960, false);
+  files(`${library}Spotlight/CoreSpotlight`, 5800, 77, 1410, false);
+  files(`${assets}UAF_FM_GenerativeModels`, 6600, 60, 820, false);
+  if (older) files(`${assets}SoftwareUpdate`, 4700, 5, 12, false);
 
   function application(
     id: number,
@@ -103,26 +93,25 @@ export function sampleSnapshot(which: Sample): Blob {
     count: number,
   ) {
     const path = data + uuid(id);
-    files(path + folder, mb, days, count, false, false);
+    files(path + folder, mb, days, count, false);
     row(`${path}/Library/SplashBoard/Snapshots/${bundle} - {DEFAULT GROUP}/`, 0, takenAt, false);
   }
   application(1, 'com.burbn.instagram', '/Library/Caches', older ? 5800 : 5200, 540, 33800);
   application(2, 'com.zhiliaoapp.musically', '/Library/Caches', older ? 3900 : 4400, 250, 18700);
   application(3, 'net.whatsapp.WhatsApp', '/Documents', 4900, 2150, 26100);
-  files('/private/var/containers/Bundle/Application/{bundle}', 9300, 920, 61200, false, false);
-  files(`${library}Safari/WebsiteData`, 1900, 200, 8300, false, true);
-  files(`${assets}VoiceServices_VoiceResources`, 3200, 290, 4100, true, true);
-  files(`${library}Logs`, older ? 2900 : 2400, 50, 5200, true, true);
-  files(`${library}Caches/GeoServices`, 2600, 65, 3900, true, true);
+  files('/private/var/containers/Bundle/Application/{bundle}', 9300, 920, 61200, false);
+  files(`${library}Safari/WebsiteData`, 1900, 200, 8300, false);
+  files(`${assets}VoiceServices_VoiceResources`, 3200, 290, 4100, true);
+  files(`${library}Logs`, older ? 2900 : 2400, 50, 5200, true);
+  files(`${library}Caches/GeoServices`, 2600, 65, 3900, true);
   files(
     '/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.lsd.iconscache',
     2900,
     70,
     2750,
     false,
-    true,
   );
-  files('/private/var/db/SystemConfiguration', 2000, 350, 4, false, true);
+  files('/private/var/db/SystemConfiguration', 2000, 350, 4, false);
 
   flush();
   const free = capacity - used;
@@ -148,16 +137,6 @@ export function sampleSnapshot(which: Sample): Blob {
         TimestampBegin: new Date(takenAt * 1000),
         Volumes: {
           '/': { CapacityBytes: capacity, FreeBytes: free, FSListingFilename: 'device.fslisting' },
-        },
-      }),
-    ),
-    'SpaceAttributionSnapshot.plist': encoder.encode(
-      buildPlist({
-        'App Sizer': {
-          'Apps Data': [
-            { Bundles: ['com.apple.fakeapp.System'], fixedSize: 25_000_000_000, dataSize: 0 },
-            { Bundles: ['com.apple.fakeapp.SystemData'], fixedSize: 0, dataSize: systemData },
-          ],
         },
       }),
     ),

@@ -160,12 +160,7 @@ export function deposits() {
       if (existing) existing.totals.merge(bucket.totals);
       else groups.set(place.id, { place, totals: bucket.totals });
     }
-    return {
-      deposits: Array.from(groups.values(), ({ totals, place }) => totals.deposit(place)).sort(
-        (a, b) => b.bytes - a.bytes,
-      ),
-      unnamedContainers: apps.unnamed(),
-    };
+    return Array.from(groups.values(), ({ totals, place }) => totals.deposit(place));
   }
   return { add, finish };
 }
