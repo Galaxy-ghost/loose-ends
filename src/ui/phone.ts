@@ -306,7 +306,7 @@ export function display(
               null,
               h('button.find', { onclick: openGuide }, read.label),
               h('button.find', { onclick: make.run }, make.label),
-              saved() ? forgetAction() : null,
+              saved().length ? forgetAction() : null,
             ),
           ];
         },
