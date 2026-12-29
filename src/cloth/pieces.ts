@@ -29,8 +29,14 @@ export function shares(total: number, weights: number[]) {
 const labels: Record<Bar, string> = {
   ios: 'iOS files',
   'system-data': 'system files',
-  apps: 'apps',
+  apps: 'app data',
   media: 'media',
+};
+const leftovers: Record<Fate, (label: string) => string> = {
+  keep: (label) => `Other ${label}`,
+  pour: (label) => `Other ${label} you can clear`,
+  melt: (label) => `Other ${label} iOS can clear`,
+  stuck: (label) => `Other ${label} that are stuck`,
 };
 function piece(
   id: string,
@@ -56,7 +62,7 @@ function group(members: Deposit[]) {
   if (members.length === 1) return piece(first.id, first.title, first.fate, first.bytes, members);
   const bundles = members.every((d) => d.id.startsWith('bundle:'));
   const id = bundles ? 'app-bundles' : `other:${first.bar}:${first.fate}`;
-  const title = bundles ? `${members.length} other apps` : `Other ${labels[first.bar]}`;
+  const title = bundles ? `${members.length} other apps` : leftovers[first.fate](labels[first.bar]);
   return piece(
     id,
     title,

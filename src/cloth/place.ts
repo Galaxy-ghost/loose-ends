@@ -25,6 +25,9 @@ const SEATS: Record<string, number[]> = {
   free: [0.63, 0.115],
 };
 
+// Share of free space above which the phone reads as unfinished knitting.
+const WORN = 0.12;
+
 // Every region gets exactly its share of cells: a weighted Voronoi whose weights are nudged until
 // the counts are nearly right, then single cells are handed along the borders until they are exact.
 export function place(parts: Piece[], focus: number) {
@@ -38,9 +41,25 @@ export function place(parts: Piece[], focus: number) {
       owner[i] = hem;
     });
 
+  // A nearly full phone has a hole worn in it. With more room than that the knitting is simply
+  // unfinished: it stands on the hem and everything above it is open.
+  const sky = parts.findIndex((p) => p.fate === 'free');
+  const unfinished = parts[sky].stitches > CELLS * WORN;
+  if (unfinished) {
+    const top = byDepth.slice(CELLS - parts[sky].stitches);
+    for (const i of top) owner[i] = sky;
+  }
+
   const cells = [...Array(CELLS).keys()].filter((i) => owner[i] < 0);
-  const others = parts.map((_, k) => k).filter((k) => k !== hem && parts[k].stitches > 0);
-  const seat = positions(parts, focus);
+  const others = parts
+    .map((_, k) => k)
+    .filter((k) => k !== hem && parts[k].stitches > 0 && !(unfinished && k === sky));
+  if (!others.length) return owner;
+  const floor = ROWS - (hem < 0 ? 0 : parts[hem].stitches) / COLS;
+  const ceiling = unfinished ? parts[sky].stitches / COLS : 0;
+  const seat = positions(parts, focus).map(([x, y]) =>
+    unfinished ? [x, ceiling + (y / (ROWS * 0.85)) * (floor - ceiling)] : [x, y],
+  );
   const weight = parts.map((p) => Math.sqrt(p.stitches) * 0.5);
   const cost = (i: number, k: number) => {
     const c = i % COLS,
@@ -80,12 +99,6 @@ export function place(parts: Piece[], focus: number) {
     for (const k of others) {
       weight[k] += step * 0.5 * (Math.sqrt(parts[k].stitches) - Math.sqrt(count[k]));
       if (count[k] && pass < 85) {
-        if (
-          parts[k].fate === 'free' &&
-          parts[k].stitches > CELLS * 0.3 &&
-          parts[k].stitches < CELLS * 0.8
-        )
-          continue;
         seat[k][0] += (sx[k] / count[k] - seat[k][0]) * 0.1;
         seat[k][1] += (sy[k] / count[k] - seat[k][1]) * 0.1;
       }
