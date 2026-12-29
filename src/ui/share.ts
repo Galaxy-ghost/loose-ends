@@ -11,7 +11,20 @@ export function share(
   let shape: Shape = 'tall',
     names = false;
   let shot: HTMLCanvasElement;
+  let saving = false;
   async function save() {
+    if (saving) return;
+    saving = true;
+    try {
+      await send();
+    } finally {
+      // A download may finish before the second tap.
+      window.setTimeout(() => {
+        saving = false;
+      }, 400);
+    }
+  }
+  async function send() {
     const format = shape;
     const blob = await new Promise<Blob | null>((resolve) => shot.toBlob(resolve, 'image/png'));
     if (!blob) return;
