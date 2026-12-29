@@ -4,6 +4,7 @@ import { readListing } from './listing.ts';
 import { metadata, plist } from './metadata.ts';
 import type { Phone } from './phone.ts';
 import { system } from './places.ts';
+import { shares } from './shares.ts';
 
 export interface Progress {
   readonly listing: string;
@@ -62,9 +63,16 @@ export async function readSnapshot(
     .reduce((total, { bytes, used }) => total + Math.max(0, bytes - (used ?? bytes)), 0);
   const settled = account
     .finish()
-    .map((deposit) =>
-      deposit.id === system.id ? { ...deposit, bytes: Math.max(0, deposit.bytes - repeated) } : deposit,
-    )
+    .map((deposit) => {
+      if (deposit.id !== system.id || !repeated) return deposit;
+      const bytes = Math.max(0, deposit.bytes - repeated);
+      const split = shares(
+        bytes,
+        deposit.months.map((m) => m.bytes),
+      );
+      const months = deposit.months.map(({ month }, i) => ({ month, bytes: split[i] }));
+      return { ...deposit, bytes, months };
+    })
     .sort((a, b) => b.bytes - a.bytes);
   const difference =
     device.capacity - device.free - settled.reduce((total, deposit) => total + deposit.bytes, 0);

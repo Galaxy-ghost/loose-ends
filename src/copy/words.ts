@@ -4,7 +4,7 @@ import type { Deposit, Fate, Phone } from '../core/phone.ts';
 
 export const gb = (bytes: number) => (bytes / 1e9).toFixed(bytes >= 100e9 ? 0 : 1);
 export function size(bytes: number) {
-  if (bytes >= 50e6) return `${gb(bytes)} GB`;
+  if (bytes >= 100e6) return `${gb(bytes)} GB`;
   if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
   if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(1)} KB`;
   return `${Math.round(bytes)} B`;
@@ -14,11 +14,13 @@ export function units(capacity: number) {
   return sold === 64 ? 'half a GB' : `${sold / 128} GB`;
 }
 export const day = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  });
+  seconds
+    ? new Date(seconds * 1000).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+      })
+    : 'Unknown date';
 export function month(m: number) {
   return m
     ? new Date(Date.UTC(Math.floor(m / 12), m % 12, 1)).toLocaleDateString('en-GB', {
@@ -53,9 +55,7 @@ export function description(p: Piece) {
   const files = p.members.reduce((sum, m) => sum + m.files, 0);
   const first = Math.min(...p.members.map((m) => m.firstWrite));
   const from = new Date(first * 1000);
-  const since = Number.isFinite(from.getTime())
-    ? `, since ${month(from.getUTCFullYear() * 12 + from.getUTCMonth())}`
-    : '';
+  const since = first ? `, since ${month(from.getUTCFullYear() * 12 + from.getUTCMonth())}` : '';
   return `From ${p.id === 'app-bundles' ? p.title : `${p.members.length} groups`}${since}, in ${files.toLocaleString('en-US')} files.`;
 }
 export function headline(phone: Phone) {
@@ -78,7 +78,7 @@ export function headline(phone: Phone) {
           : `copies of a cache are in ${d.title}`,
         facts:
           airpods && d.largest.length
-            ? `${size(d.bytes)} of the same ${Math.round(d.largest[0].bytes / 1e6)} MB file, all since ${day(d.firstWrite)}. ${hint}`
+            ? `${size(d.bytes)} of the same ${Math.round(d.largest[0].bytes / 1e6)} MB update${d.firstWrite ? `, all since ${day(d.firstWrite)}` : ''}. ${hint}`
             : `${size(d.bytes)} in all. ${hint}`,
       };
     }

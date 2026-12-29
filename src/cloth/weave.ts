@@ -1,7 +1,8 @@
 import { finding } from '../core/finding.ts';
 import type { Phone } from '../core/phone.ts';
+import { shares } from '../core/shares.ts';
 import { APPS, pattern } from './patterns.ts';
-import { CELLS, COLS, pieces, ROWS, shares } from './pieces.ts';
+import { CELLS, COLS, pieces, ROWS } from './pieces.ts';
 import { place } from './place.ts';
 
 export type Cloth = ReturnType<typeof weave>;
@@ -74,7 +75,7 @@ export function weave(phone: Phone) {
     const layers = new Map<number, number>();
     for (const d of p.members)
       for (const layer of d.months) {
-        const m = Number.isFinite(layer.month) ? layer.month : 0;
+        const m = layer.month;
         layers.set(m, (layers.get(m) ?? 0) + layer.bytes);
       }
     if (!layers.size) layers.set(0, p.bytes);

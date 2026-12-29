@@ -1,3 +1,5 @@
+import { timestamp } from './input.ts';
+
 export type AddEntry = (path: string, bytes: number, writtenAt: number, purgeable: boolean) => void;
 
 async function readLines(chunks: AsyncIterable<Uint8Array>, visit: (line: string) => void) {
@@ -73,7 +75,7 @@ export async function readListing(
     ) {
       throw new Error(`Invalid entry ${rows + 1} in ${name}.`);
     }
-    add(filePath, disk, writtenAt, Number(fields[flags]) > 0);
+    add(filePath, disk, timestamp(writtenAt), Number(fields[flags]) > 0);
     bytes += disk;
     rows++;
     if (rows % 8192 === 0) progress(rows);

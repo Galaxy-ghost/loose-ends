@@ -4,6 +4,7 @@ import {
   type PlistValue,
   parsePlistDictionary,
 } from 'rork-plist';
+import { timestamp } from './input.ts';
 export async function plist(entry: { name: string; size: number; chunks: AsyncIterable<Uint8Array> }) {
   if (entry.size > 16 * 1024 * 1024) throw new Error(`${entry.name} exceeds the 16 MiB metadata limit.`);
   const bytes = new Uint8Array(entry.size);
@@ -43,9 +44,8 @@ export function metadata(root: PlistDictionary) {
   if (!capacity || free == null || free > capacity)
     throw new Error('Missing or invalid device capacity and free space.');
   const date = root.TimestampBegin;
-  const timestamp =
+  const milliseconds =
     date instanceof Date ? date.getTime() : typeof date === 'string' ? Date.parse(date) : NaN;
-  if (!Number.isFinite(timestamp)) throw new Error('Missing or invalid snapshot date.');
   const model = typeof root.MarketingName === 'string' ? root.MarketingName : null;
   const system =
     typeof root.OSVersion === 'string'
@@ -54,7 +54,7 @@ export function metadata(root: PlistDictionary) {
   return {
     model,
     system,
-    takenAt: Math.floor(timestamp / 1000),
+    takenAt: timestamp(Math.floor(milliseconds / 1000)),
     capacity,
     free,
     mounts,

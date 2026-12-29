@@ -24,7 +24,7 @@ class Totals {
     if (!bytes) return;
     this.firstWrite = Math.min(this.firstWrite, writtenAt);
     const date = new Date(writtenAt * 1000);
-    const month = date.getUTCFullYear() * 12 + date.getUTCMonth();
+    const month = writtenAt ? date.getUTCFullYear() * 12 + date.getUTCMonth() : 0;
     this.months.set(month, (this.months.get(month) ?? 0) + bytes);
     this.sample(path, bytes, writtenAt);
   }
