@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
 import { buildBinaryPlist } from 'rork-plist';
+import { remedies } from '../src/copy/remedies.ts';
 import { day, facts, headline, size } from '../src/copy/words.ts';
 import { compare } from '../src/core/compare.ts';
 import { finding } from '../src/core/finding.ts';
@@ -282,4 +283,76 @@ test('Undated files retain their bytes without showing January 1970', async () =
   assert.doesNotMatch(facts(d), /since/);
   assert.equal(size(d.bytes), '51 MB');
   assert.equal(size(100e6), '0.1 GB');
+});
+
+test('Apple caches can melt, while data and places with specific steps keep their own rules', async () => {
+  const app = '/private/var/mobile/Containers/Data/Application/A/';
+  const phone = await read(
+    new Blob([
+      listing([
+        row(400, 0, `${app}Library/Caches/blob`),
+        row(200, 0, `${app}tmp/file`),
+        row(30, 0, `${app}Documents/file`),
+        row(0, 0, `${app}Library/SplashBoard/Snapshots/sceneID:com.apple.MobileSMS-default/`),
+        row(20, 0, `${app}Library/SMS/Attachments/photo`),
+        row(
+          10,
+          0,
+          '/private/var/mobile/Containers/Data/Application/B/Library/Caches/com.apple.mobilesafari/WebKit/file',
+        ),
+        row(
+          1,
+          0,
+          '/private/var/mobile/Containers/Data/Application/C/Library/Caches/com.example.quill/file',
+        ),
+      ]),
+    ]),
+  );
+  assert.deepEqual(
+    phone.deposits.map((d) => [d.title, d.bytes, d.fate, d.remedy]),
+    [
+      ['Messages cache', 600, 'melt', null],
+      ['Messages data', 30, 'keep', null],
+      ['Message attachments', 20, 'pour', 'keep-messages'],
+      ['Safari website data', 10, 'pour', 'clear-safari'],
+      ['com.example.quill cache', 1, 'pour', 'reinstall-app'],
+    ],
+  );
+});
+
+test('Music warns about library deletion and songs synced from a computer', async () => {
+  const phone = await read(
+    new Blob([listing([row(100, 0, '/private/var/mobile/Media/iTunes_Control/Music/F00/A.mp3')])]),
+  );
+  const id = phone.deposits[0].remedy;
+  assert.equal(id, 'music-downloads');
+  const card = remedies[id];
+  assert.match(card.cost, /Delete from Library.*Sync Library.*every device/);
+  assert.match(card.steps.join(' '), /synced.*computer.*that computer/);
+});
+
+test('Discarded caches have no confirmed update fix, unlike the reports for icons', async () => {
+  const phone = await read(
+    new Blob([
+      listing([
+        row(
+          200,
+          0,
+          '/private/var/mobile/Library/Caches/com.apple.cache_delete/com.apple.CacheDeleteAppContainerCaches.discardedCaches/U/com.google.photos/file',
+        ),
+        row(
+          100,
+          0,
+          '/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.lsd.iconscache/icon',
+        ),
+      ]),
+    ]),
+  );
+  const [discarded, icons] = phone.deposits;
+  assert.ok(discarded.remedy);
+  const card = remedies[discarded.remedy];
+  assert.equal(card.proof, 'unproven');
+  assert.match(card.expect, /26\.1 or later.*nobody has confirmed that/);
+  assert.equal(icons.remedy, 'update-ios');
+  assert.equal(remedies[icons.remedy].proof, 'several');
 });
