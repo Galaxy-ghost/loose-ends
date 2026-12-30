@@ -77,6 +77,13 @@ const otherApps: Place = {
   owner: app('other apps', null),
 };
 
+// The listing never names the accessory. The only fault known to pile up copies saves the
+// 18 MB AirPods Pro 3 update 9B47, so match its size and its repeats and nothing looser.
+function matchesAirpodsBug(copies: readonly Bucket[]) {
+  const { bytes } = copies[0].totals.largest[0];
+  return copies.length >= 10 && bytes >= 16_000_000 && bytes <= 20_000_000;
+}
+
 export function deposits() {
   const apps = new Applications();
   const buckets = new Map<string, Bucket>();
@@ -151,9 +158,8 @@ export function deposits() {
       matching.push(bucket);
       firmware.set(signature, matching);
     }
-    const mostFrequent = [...firmware.values()].sort((a, b) => b.length - a.length)[0];
     for (const group of firmware.values()) {
-      if (group === mostFrequent && group.length > 1) continue;
+      if (matchesAirpodsBug(group)) continue;
       for (const bucket of group) {
         bucket.totals.copies.clear();
         bucket.resolve = () => ({

@@ -327,8 +327,22 @@ export function display(
         size: 'steps',
         big: gb(came),
         title: `GB came in since ${day(older.takenAt)}`,
-        facts: `${size(left)} went out. ${example ? 'This phone' : 'You'} had ${size(older.free)} free then and ${size(phone.free)} now.`,
-        more: () => [ledger(), example ? null : forgetAction()],
+        facts: `${size(left)} went out. ${example ? 'This phone' : `This ${name}`} had ${size(older.free)} free then and ${size(phone.free)} now.`,
+        more: () => [
+          ledger(),
+          example
+            ? null
+            : h(
+                'div.notes',
+                null,
+                h(
+                  'p',
+                  null,
+                  `The file does not say whose phone it is. If the earlier ${name} was another one, forget the saved summary.`,
+                ),
+                forgetAction(),
+              ),
+        ],
         acts: [act('Watch it again', play, 'do')],
       };
     }

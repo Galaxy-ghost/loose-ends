@@ -4,7 +4,7 @@ import type { Remedy } from '../core/phone.ts';
 import { h, link, printed, repo } from './dom.ts';
 
 export const guide = {
-  lead: 'Your iPhone can list every file it holds. Apple built the tool, it is free, and it is already on your phone.',
+  lead: 'Your iPhone can list the files it holds. Apple built the tool, it is free, and it is already on your phone.',
   phone: [
     "Open Safari and type applefeedback:// in the address bar. Apple's Feedback app opens. It may ask you to sign in.",
     'Start a new report about iOS.',

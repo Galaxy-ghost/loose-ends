@@ -35,7 +35,7 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
   'airpods-forget': {
     title: 'Forget the AirPods',
     steps: [
-      'Open Settings, then Bluetooth.',
+      'If you use AirPods Pro 3, open Settings, then Bluetooth. If you do not, leave this alone.',
       'Tap the info button beside your AirPods.',
       'Scroll down and tap Forget This Device.',
       'Leave them unpaired for a day, then check your storage again.',
@@ -44,7 +44,7 @@ export const remedies: Readonly<Record<RemedyId, Remedy>> = {
     expect: 'System Data shrinks over hours or days. iOS deletes the copies slowly.',
     proof: 'several',
     evidence:
-      'Several owners saw new copies stop and old ones shrink. If you pair the AirPods again before Apple fixes its update file, the copies can come back.',
+      'The file does not name the accessory. The size and the repeats match the AirPods Pro 3 update. Several owners saw new copies stop and old ones shrink. If you pair the AirPods again before Apple fixes its update file, the copies can come back.',
     sources: [
       {
         label: 'MacRumors, 28 December 2026',

@@ -10,7 +10,7 @@
   <a href="https://galaxy-ghost.github.io/loose-ends/"><b>打开 Loose Ends</b></a> | <a href="README.md">English</a>
 </p>
 
-iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹果有一个免费的诊断工具，能列出这一条背后的每个文件。Loose Ends 读取这份清单，把它织出来。在 128 GB 的手机上，一行就是 1 GB。
+iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹果有一个免费的诊断工具，能列出这一条背后的文件。Loose Ends 读取这份清单，把它织出来。在 128 GB 的手机上，一行就是 1 GB。
 
 页面一打开就是一台示例手机，你可以先拉着玩，再读自己的。界面目前只有英文。
 
@@ -31,7 +31,7 @@ iPhone 提示空间已满，占得最多的那一条叫“系统数据”。苹�
 
 ## AirPods 的问题
 
-2026 年 12 月，有些配对了 AirPods Pro 3 的 iPhone 开始把同一个 18 MB 的固件更新存上几百遍。[MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) 在 12 月 28 日报道了这件事。示例手机里有 683 份，每份在织物上都有一个白色凸点。如果你的手机也有这个问题，Loose Ends 会数出有多少份，并告诉你别人试过哪些办法。
+2026 年 12 月，有些配对了 AirPods Pro 3 的 iPhone 开始把同一个 18 MB 的固件更新存上几百遍。[MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) 在 12 月 28 日报道了这件事。示例手机里有 683 份，每份在织物上都有一个白色凸点。如果你的手机也有这个问题，Loose Ends 会数出有多少份，并告诉你别人试过哪些办法。文件里不写配件型号，所以 Loose Ends 是按更新的大小和重复的份数来判断的。
 
 ## 怎么拿到文件
 

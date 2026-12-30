@@ -10,7 +10,7 @@
   <a href="https://galaxy-ghost.github.io/loose-ends/"><b>Open Loose Ends</b></a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-Your iPhone says it is full, and the biggest bar is called System Data. Apple has a free diagnostic that lists every file behind that bar. Loose Ends reads the list and knits it. On a 128 GB phone, one row is one gigabyte.
+Your iPhone says it is full, and the biggest bar is called System Data. Apple has a free diagnostic that lists the files behind that bar. Loose Ends reads the list and knits it. On a 128 GB phone, one row is one gigabyte.
 
 The page opens with an example phone, so you can pull things out before you read your own.
 
@@ -31,7 +31,7 @@ You can also sort the same stitches by the month they were written, or compare t
 
 ## The AirPods bug
 
-In December 2026, some iPhones paired with AirPods Pro 3 started to save the same 18 MB firmware update hundreds of times. [MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) reported it on 28 December. The example phone has 683 copies, each marked by a white bump in the knitting. If your phone has the bug, Loose Ends counts the copies and shows you what other people have tried.
+In December 2026, some iPhones paired with AirPods Pro 3 started to save the same 18 MB firmware update hundreds of times. [MacRumors](https://www.macrumors.com/2026/12/28/airpods-pro-3-storage-bug/) reported it on 28 December. The example phone has 683 copies, each marked by a white bump in the knitting. If your phone has the bug, Loose Ends counts the copies and shows you what other people have tried. The file does not name the accessory, so Loose Ends goes by the size of the update and the number of copies.
 
 ## How to get the file
 
